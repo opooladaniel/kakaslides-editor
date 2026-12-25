@@ -1,6 +1,6 @@
 # Kakaslides Editor: features list and where each one stands
 
-Updated Dec 23, 2026 (version 2.13.1, on Electron 45). The original list is built, and so is everything
+Updated Dec 25, 2026 (version 2.13.3, on Electron 45). The original list is built, and so is everything
 the Dec 21 review turned up, except what is listed under "Still open".
 
 ## Still open
@@ -13,11 +13,27 @@ the Dec 21 review turned up, except what is listed under "Still open".
 - **An address for the update check.** The check is built and tested, and stays off until `package.json`
   has `kakaslides.updateFeed` (see the README): it needs a place on the web where new versions are put.
 - **Installers for Mac and Linux have not been built**, and nobody has used the app on either.
+- **Not yet tried on a real laptop**: a small screen at 125 to 150% scaling, a Windows user name with spaces
+  or accented letters, and a laptop graphics chip (the fresh Windows test machines have none at all).
+- **A licence.** The original Kakaslides has none and neither does this repository; the original author
+  is credited in the README, the release page and the About box.
 - **Faster GPU read-back for exports**: the one remaining slow step of an export. Left alone because it
   has to be measured on a graphics card to know it helped.
 - Ideas noticed while building 2.13: a pause-aware music check (how loud the music gets between
   sentences, where ducking lets go); in-and-out marks on the timeline as another way to pick an export
   range; a list of earlier versions inside the app instead of a file dialog.
+
+## Done in 2.13.2 and 2.13.3 (Dec 25, 2026): out in public
+
+- **On GitHub**, with a release page that carries the Windows installer.
+- **One-click Windows installer** (`Kakaslides-Editor-Setup-<version>.exe`): installs for the current user,
+  adds Start menu and desktop shortcuts, starts the app. The app's own icon shows on the window, the
+  taskbar, the shortcuts and the installer.
+- **Nothing else to install**: the installer carries the Microsoft Visual C++ runtime the speech engine
+  needs, so captions work on a computer that never had it.
+- **Fresh Windows test** (GitHub Actions, on every push): two new Windows machines with no graphics card
+  (the Windows 10 and Windows 11 generations) build the installer, install it, start the app, export a
+  video and make captions, once more with the computer's own runtime hidden, then run 17 end-to-end suites.
 
 ## Done in 2.13.1 (Dec 23, 2026)
 
