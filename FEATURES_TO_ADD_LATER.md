@@ -1,0 +1,108 @@
+# Kakaslides Editor: features list and where each one stands
+
+Updated Dec 23, 2026 (version 2.13.1, on Electron 45). The original list is built, and so is everything
+the Dec 21 review turned up, except what is listed under "Still open".
+
+## Still open
+
+- **Testing with people.** The kit is in `docs/user-testing-kit.md`: 8 tasks, what to watch for, the SUS
+  questionnaire and how to score it. Still the most useful thing left: everything so far was tested by
+  automated runs, not by people.
+- **Code signing.** The Windows installer is not signed, so Windows SmartScreen warns the first time
+  someone runs it. Needs a code-signing certificate (bought, per year).
+- **An address for the update check.** The check is built and tested, and stays off until `package.json`
+  has `kakaslides.updateFeed` (see the README): it needs a place on the web where new versions are put.
+- **Installers for Mac and Linux have not been built**, and nobody has used the app on either.
+- **Faster GPU read-back for exports**: the one remaining slow step of an export. Left alone because it
+  has to be measured on a graphics card to know it helped.
+- Ideas noticed while building 2.13: a pause-aware music check (how loud the music gets between
+  sentences, where ducking lets go); in-and-out marks on the timeline as another way to pick an export
+  range; a list of earlier versions inside the app instead of a file dialog.
+
+## Done in 2.13.1 (Dec 23, 2026)
+
+- **Nebula** motion effect (Add → Motion → Space): clouds of coloured gas drifting over a starfield, from
+  two colours, an amount and a seed.
+
+## Done in 2.13.0 (Dec 23, 2026): the review list
+
+Problems found on Dec 21, all fixed:
+
+1. **Exports were written to the system's temp folder, then copied.** Now built next to the destination
+   and moved into place; free space is checked first; a full disk says so.
+2. **A missing picture, video or song could only be fixed by hand.** File → Find missing files: one by
+   one, or all at once from the folder they are in now.
+3. **Export settings started over at every launch.** Remembered, with presets.
+4. **One slot for unsaved work.** Recent projects on the start screen; the version before each save is
+   kept (File → Open an earlier version).
+5. **Shortcuts were only in the README.** In the app: File menu, start screen, `?`.
+6. **No version number or update check.** About box; update check for builds given an address.
+
+Features, in the order they were listed:
+
+1. **Loudness**: the music measured against the voice, a warning on the Export page with a one-click
+   fix, "Set from the voiceover" in the Music panel, "Even out the loudness for YouTube" (−14 LUFS).
+   On a real 12-minute project it measures the music at 15 dB under the voice, which is what was heard as
+   too loud, so the warning starts at 17.
+2. **Missing files** and **Collect files into the project folder**.
+3. **Start screen** with recent projects, templates, the sample and the shortcut list.
+4. **Export presets and memory**, with an upper file size and a time estimate.
+5. **Safer export files.**
+6. **A vertical cut from a range**: Shape → 9:16 with Range → Selected slides.
+7. **About box, version, update check.** (Code signing: see above.)
+8. **Interface size** (100 / 115 / 130%) and **keyboard on the timeline** (move and trim the selected
+   slide, one Tab stop, each slide described for a screen reader).
+9. Smaller: **each song keeps its own tempo** for the BPM grid; **library files carry their pictures**;
+   **shrink to fit** on any text layer.
+
+## Done in 2.12.0 (Dec 21, 2026)
+
+- **Export page** in place of the Export menu: preview of the frame, what will be written, settings in
+  groups (Video file, Sound in the file, Queue, Pictures).
+- **The editor locks while a video exports**: a dialog in front with percentage, time so far, time left
+  and frame count; cancel asks first; the result stays up with "Show in folder". Progress on the taskbar
+  button; closing the window during an export asks first.
+- **Sound in the file**: untick Voiceover, Music or Sound effects for a version without it.
+- **Small windows**: no overlap under the preview; the window fits a 614-pixel-high screen.
+
+## Done in 2.11.0 (Dec 21, 2026)
+
+- **13. Faster exports + export queue.** A 12-minute video at 1080p: about 12 min before, now
+  2 min 32 s with the graphics card on Electron 45 (3 min 30 s with the software encoder on Electron 33).
+  Works on any computer: hardware encoding is used only if a test encode works, with fallback to x264.
+- **15. More than one music track.** Music clips on the timeline with trims, splits, fades and crossfade.
+- **16. Simpler panels.** One list of panels on the Text tab.
+- **5. Chapter cards from a list.**
+- **8. Your own templates, saved looks and a brand kit.**
+- **12. YouTube thumbnail** slide, sticker outline for cut-outs, 1280×720 JPG export.
+- **17. Fix captions from your script.**
+- **19. Error log in the app** and a way back from a broken screen or a dead window.
+- **18. First-time-user walkthrough.** Run with `scripts/walkthrough/`; ten findings, the important ones fixed.
+  The three left over were fixed after: click the empty scene on the preview to pick its picture, the
+  thumbnail slide's block on the timeline shows its layers, and the file dialogs say what they are for.
+- **Installer.** `npm run build:win` works on Electron 45. The installer went from 357 MB to 194 MB
+  (564 MB installed instead of 1 GB) by leaving out build-only font packages, the browser copy of the
+  speech engine, and the speech engine for other systems.
+- **21. Rare Chromium crash.** Gone since Electron 45 (30 chaos runs of 250 actions, none crashed; it was
+  about 1 in 10 on Electron 33).
+
+## Done earlier
+
+1 voiceover + auto-captions (2.2.0); 2 time slides to the narration (2.3.0); 3 transparent export (2.4.0);
+editor redesign (2.5.0); 4 character cards and tier lists (2.6.0); 6, 7, 9, 10, 11, 14 layers, keyframes,
+text styling, own sound effects, per-slide export, markers and J/K/L (2.7.0); motion graphics, calmer Add
+drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
+
+## How it is tested
+
+- Unit tests: 160.
+- 18 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
+  transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
+  files, startup, tempo. All 18 pass on Windows on 2.13.0.
+- Listening test (`npm run e2e:listen`): records the sound the preview really plays and measures it:
+  no gap or click at a split, a smooth crossfade, clips starting and stopping on time, playhead in sync.
+- Packaged-app check (`npm run smoke:packaged`): starts the built app as on a first launch (start
+  screen), exports from the Export page, transcribes a recording, and checks the files. Passes on the
+  2.13.0 installer build.
+- Chaos test (`npm run chaos`): random use with invariant checks and a save → reopen comparison.
+- Walkthrough driver (`scripts/walkthrough/`): use the app through screenshots, mouse and keyboard only.

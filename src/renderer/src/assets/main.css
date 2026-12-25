@@ -1,0 +1,477 @@
+/*
+ * Kakaslides design tokens and base controls ("cutting room").
+ *
+ * The interface is neutral grey (equal R, G and B, no blue cast) so it never tints how your slides
+ * look; the only colour on screen should come from your own cards. Surfaces get lighter as they come
+ * forward. Selection and focus are near-white. Red has exactly one job: it marks "now" (the
+ * playhead). One UI typeface (IBM Plex Sans) with tabular figures for every number and timecode;
+ * Shippori Mincho, the app's own card font, appears only in the wordmark and empty states.
+ */
+:root {
+  --bg-0: #161616; /* stage behind the preview */
+  --bg-1: #1e1e1e; /* bars and panels */
+  --bg-2: #262626; /* fields, list rows */
+  --bg-3: #2f2f2f; /* buttons, hover */
+  --bg-4: #3a3a3a; /* pressed, selected */
+  --line: #292929; /* dividers (used sparingly) */
+  --line-2: #383838; /* field borders on hover */
+  --text: #e8e8e8;
+  --text-2: #a3a3a3;
+  --text-3: #7c7c7c;
+  /* "accent" is selection and focus: near-white, never a hue */
+  --accent: #e8e8e8;
+  --accent-hover: #ffffff;
+  --accent-weak: rgba(255, 255, 255, 0.09);
+  /* the playhead, and nothing else */
+  --now: #e5322b;
+  --danger: #ef7a72;
+  --danger-weak: rgba(239, 122, 114, 0.12);
+  --warn: #d8b26a;
+  --warn-weak: rgba(216, 178, 106, 0.12);
+  --ok: #e8e8e8;
+  --radius: 4px;
+  --radius-lg: 6px;
+  --h: 28px;
+  --font: 'IBM Plex Sans', 'Segoe UI', 'Yu Gothic UI', 'Meiryo UI', system-ui, sans-serif;
+  --mincho: 'Shippori Mincho', 'Yu Mincho', serif;
+  --mono: 'Cascadia Mono', 'SF Mono', Consolas, ui-monospace, monospace; /* the Script editor only */
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 5px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #474747;
+  background-clip: padding-box;
+  border: 3px solid transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- fields ---------- */
+input[type='text'],
+input[type='number'],
+input[type='search'],
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  height: var(--h);
+  padding: 0 8px;
+  background: var(--bg-2);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 80ms;
+}
+select {
+  padding-right: 4px;
+  cursor: pointer;
+}
+textarea {
+  height: auto;
+  padding: 6px 8px;
+  line-height: 1.5;
+  resize: vertical;
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--line-2);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #8c8c8c;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-3);
+}
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: #d6d6d6;
+}
+input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  cursor: pointer;
+}
+input[type='range'] {
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+input[type='color'] {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---------- buttons ---------- */
+button {
+  font: inherit;
+  color: inherit;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--h);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--bg-3);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 80ms, color 80ms, border-color 80ms;
+}
+.btn:hover {
+  background: var(--bg-4);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* The one bright control on screen (Export, Transcribe): light fill, dark text */
+.btn-primary {
+  background: #e8e8e8;
+  color: #161616;
+  font-weight: 500;
+}
+.btn-primary:hover {
+  background: #ffffff;
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+.btn-ghost:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+}
+.btn-danger:hover {
+  background: var(--danger-weak);
+}
+.btn-sm {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.btn-block {
+  width: 100%;
+}
+.btn.is-on {
+  background: var(--bg-4);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--h);
+  height: var(--h);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  flex: none;
+  transition: background-color 80ms, color 80ms;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--bg-3);
+  color: var(--text);
+}
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.icon-btn.is-on {
+  background: var(--bg-4);
+  color: var(--text);
+}
+.icon-btn-lg {
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------- segmented control ---------- */
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  background: var(--bg-2);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.seg > button {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.seg > button:hover {
+  color: var(--text);
+}
+.seg > button.is-on {
+  background: var(--bg-4);
+  color: var(--text);
+}
+
+/* ---------- property rows (label beside control) ---------- */
+.row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: var(--h);
+}
+.row > .row-label {
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--text-2);
+  min-width: 38px;
+  text-align: right;
+}
+.hint {
+  font-size: 11px;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  min-height: 22px;
+}
+
+/* ---------- panels ---------- */
+.panel-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+/* A quiet sub-heading inside a drawer (sentence case, no tracking) */
+.group-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-3);
+  margin: 14px 0 6px;
+}
+.group-label:first-child {
+  margin-top: 2px;
+}
+.menu-item {
+  transition: background-color 60ms;
+}
+.menu-item:hover {
+  background: var(--bg-3) !important;
+}
+.section-head:hover .section-title {
+  color: var(--text);
+}
+.rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 52px;
+  padding: 8px 0 6px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 10px;
+  cursor: pointer;
+  position: relative;
+}
+.rail-btn:hover {
+  color: var(--text);
+}
+.rail-btn.is-on {
+  color: var(--text);
+  background: var(--bg-2);
+}
+/* "Something is loaded here" (music, voice) */
+.rail-btn .dot {
+  position: absolute;
+  top: 7px;
+  right: 13px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+/* Rows in the Add drawer: flat, a swatch or glyph on the left, no box until hovered */
+.card-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 8px;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.card-btn:hover,
+.card-btn.is-on {
+  background: var(--bg-2);
+}
+.kbd {
+  font-size: 10px;
+  color: var(--text-3);
+}
+.tab-bar {
+  display: flex;
+  gap: 2px;
+  padding: 0 12px;
+}
+.tab-bar > button {
+  height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tab-bar > button:hover {
+  color: var(--text);
+}
+.tab-bar > button.is-on {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+.wordmark {
+  font-family: var(--mincho);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  line-height: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* Export dialog: the bar breathes while there is no percentage yet */
+@keyframes render-busy {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.render-busy {
+  animation: render-busy 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .render-busy {
+    animation: none;
+  }
+}
+
+/* The slide strip's one keyboard stop: show where the focus is, but only for keyboard users */
+.slide-clip:focus {
+  outline: none;
+}
+.slide-clip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: 2;
+}

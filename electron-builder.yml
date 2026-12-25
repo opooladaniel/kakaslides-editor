@@ -1,0 +1,36 @@
+appId: com.kakaslides.editor
+productName: Kakaslides Editor
+directories:
+  buildResources: build
+files:
+  - '**/*'
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{docs,scripts,tests}/**'
+  # The fonts are already bundled into out/renderer by the build; the packages are only needed to build.
+  - '!node_modules/@fontsource/**'
+  # Browser build of the speech engine. The app uses the native one (onnxruntime-node).
+  - '!node_modules/onnxruntime-web/**'
+  # Each installer carries the native speech engine for its own system only (saves about 220 MB).
+  # Keep these at the top level: a per-system "files" list replaces the exclusions above.
+  - '!node_modules/onnxruntime-node/bin/napi-v6/**'
+  - 'node_modules/onnxruntime-node/bin/napi-v6/${platform}/${arch}/**'
+  # Never pack earlier installers into the new one
+  - '!dist/**'
+asarUnpack:
+  - node_modules/ffmpeg-static/**
+  # native speech-to-text engine (Whisper via onnxruntime) can't load from inside the asar
+  - node_modules/onnxruntime-node/**
+  - node_modules/sharp/**
+  - node_modules/@img/**
+win:
+  executableName: kakaslides-editor
+  icon: build/icon.ico
+mac:
+  category: public.app-category.video
+linux:
+  target:
+    - AppImage
