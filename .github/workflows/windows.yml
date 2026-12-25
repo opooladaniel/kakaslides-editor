@@ -1,0 +1,135 @@
+# Builds the installer on a brand-new Windows computer, installs it, and uses the app:
+# start, export a video, make captions. These computers have no graphics card and have never
+# seen the project before, so this is the "does it work on someone else's PC" check.
+name: Fresh Windows test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # windows-2022 is the Windows 10 generation, windows-2025 the Windows 11 generation
+        os: [windows-2022, windows-2025]
+    env:
+      KAKA_TEST_QUIET: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: About this computer
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          "Windows: $($os.Caption) $($os.Version)"
+          "Graphics: " + ((Get-CimInstance Win32_VideoController).Name -join ', ')
+          "Processor: $((Get-CimInstance Win32_Processor).Name), $env:NUMBER_OF_PROCESSORS threads"
+          "Memory: {0:N0} GB" -f ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB)
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build the installer
+        run: npm run build:win -- --publish never
+
+      - name: "Built app: start, export a video, make captions"
+        run: npm run smoke:packaged
+
+      - name: Install it
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist -Filter 'Kakaslides-Editor-Setup-*.exe' | Select-Object -First 1
+          "Installer: $($setup.Name), {0:N0} MB" -f ($setup.Length / 1MB)
+          $p = Start-Process $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          "Installer exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { throw "The installer failed with exit code $($p.ExitCode)" }
+          $dir = "$env:LOCALAPPDATA\Programs\kakaslides-editor"
+          if (-not (Test-Path "$dir\kakaslides-editor.exe")) { throw "The app was not installed to $dir" }
+          foreach ($link in @("$([Environment]::GetFolderPath('Desktop'))\Kakaslides Editor.lnk", "$([Environment]::GetFolderPath('Programs'))\Kakaslides Editor.lnk")) {
+            if (-not (Test-Path $link)) { throw "Shortcut missing: $link" }
+            "Shortcut: $link"
+          }
+          "Installed version: $((Get-Item "$dir\kakaslides-editor.exe").VersionInfo.ProductVersion)"
+          "KAKA_SMOKE_APP_DIR=$dir" >> $env:GITHUB_ENV
+
+      - name: "Installed app: start, export a video, make captions"
+        run: npm run smoke:packaged
+
+      - name: "Installed app with the Microsoft runtime removed from Windows"
+        shell: pwsh
+        run: |
+          # The app carries its own copy of the Visual C++ runtime. Hide the computer's copy and
+          # check that captions still work, as on a PC that never had it.
+          $names = 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_atomic_wait.dll'
+          $hidden = @()
+          foreach ($n in $names) {
+            $f = Join-Path $env:SystemRoot "System32\$n"
+            if (Test-Path $f) { try { Rename-Item $f "$n.hidden" -ErrorAction Stop; $hidden += $n } catch { "Could not hide $n : $($_.Exception.Message)" } }
+          }
+          "Hidden from Windows: $($hidden -join ', ')"
+          try {
+            if ($hidden.Count -eq 0) { "::warning::The computer's runtime could not be hidden, so this check proves nothing extra." }
+            npm run smoke:packaged
+            if ($LASTEXITCODE -ne 0) { throw 'The installed app failed without the computer''s own runtime' }
+          } finally {
+            foreach ($n in $hidden) { Rename-Item (Join-Path $env:SystemRoot "System32\$n.hidden") $n }
+          }
+
+      - name: End-to-end suites (the editor driven through its real screen)
+        shell: pwsh
+        run: |
+          npx electron-vite build | Out-Null
+          $failed = @()
+          # "listen" is left out: it records what the speakers play, and these computers have none
+          foreach ($s in 'export', 'startup', 'files', 'exportui', 'captions', 'narration', 'hwfallback', 'transparent', 'cards', 'batch', 'queue', 'panels', 'extras', 'crashlog', 'music', 'brand', 'tempo') {
+            "::group::$s"
+            npx electron "scripts/e2e-$s.cjs" 2>&1 | Tee-Object -FilePath "e2e-$s.log" | Select-String -Pattern 'PASS|FAIL' | ForEach-Object { $_.Line }
+            if ($LASTEXITCODE -ne 0) { $failed += $s; "FAILED: $s (exit code $LASTEXITCODE)" }
+            "::endgroup::"
+          }
+          if ($failed.Count) { throw "Suites that failed: $($failed -join ', ')" }
+          "All suites passed"
+
+      - name: Collect the results
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force results | Out-Null
+          $smoke = Join-Path $env:TEMP 'kakaslides-packaged-smoke'
+          Copy-Item "$smoke\packaged.mp4" results -ErrorAction SilentlyContinue
+          Copy-Item "$smoke\logs" results -Recurse -ErrorAction SilentlyContinue
+          Copy-Item e2e-*.log results -ErrorAction SilentlyContinue
+          Get-ChildItem results -Recurse -File | ForEach-Object { '{0,10:N0} KB  {1}' -f ($_.Length / 1KB), $_.Name }
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.os }}
+          if-no-files-found: ignore
+          retention-days: 14
+          path: results/**

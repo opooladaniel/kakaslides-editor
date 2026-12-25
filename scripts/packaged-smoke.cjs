@@ -18,8 +18,10 @@ const { spawn, spawnSync } = require('child_process')
 
 const ROOT = path.join(__dirname, '..')
 const unpacked = process.platform === 'win32' ? 'win-unpacked' : process.platform === 'darwin' ? 'mac' : 'linux-unpacked'
-const exe = path.join(ROOT, 'dist', unpacked, process.platform === 'win32' ? 'kakaslides-editor.exe' : 'kakaslides-editor')
-const resources = path.join(ROOT, 'dist', unpacked, 'resources')
+// KAKA_SMOKE_APP_DIR points the same checks at an installed copy (the folder with the .exe in it)
+const appDir = process.env.KAKA_SMOKE_APP_DIR || path.join(ROOT, 'dist', unpacked)
+const exe = path.join(appDir, process.platform === 'win32' ? 'kakaslides-editor.exe' : 'kakaslides-editor')
+const resources = path.join(appDir, 'resources')
 const OUT = path.join(os.tmpdir(), 'kakaslides-packaged-smoke')
 const PORT = 9347
 const transcribe = !process.argv.includes('--no-transcribe')
