@@ -20,6 +20,8 @@ files:
   - 'node_modules/onnxruntime-node/bin/napi-v6/${platform}/${arch}/**'
   # Never pack earlier installers into the new one
   - '!dist/**'
+# Windows: copies the Visual C++ runtime the speech engine needs into the app (see the script)
+afterPack: scripts/build/after-pack.cjs
 asarUnpack:
   - node_modules/ffmpeg-static/**
   # native speech-to-text engine (Whisper via onnxruntime) can't load from inside the asar

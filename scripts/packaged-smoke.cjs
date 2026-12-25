@@ -34,6 +34,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 async function main() {
   check(fs.existsSync(exe), `the packaged app exists (${path.relative(ROOT, exe)})`)
   if (failed) return
+  if (process.platform === 'win32') {
+    // The Visual C++ runtime the speech engine needs travels with the app (scripts/build/after-pack.cjs)
+    const engine = path.join(resources, 'app.asar.unpacked', 'node_modules', 'onnxruntime-node', 'bin', 'napi-v6', 'win32', 'x64')
+    const runtime = ['vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_atomic_wait.dll']
+    const absent = runtime.filter((n) => !fs.existsSync(path.join(engine, n)) || !fs.existsSync(path.join(path.dirname(exe), n)))
+    check(absent.length === 0, `the Visual C++ runtime is inside the app${absent.length ? ` (missing: ${absent.join(', ')})` : ' (5 files, next to the speech engine and the .exe)'}`)
+  }
   const ffmpeg = path.join(resources, 'app.asar.unpacked', 'node_modules', 'ffmpeg-static', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg')
   check(fs.existsSync(ffmpeg), 'FFmpeg is unpacked next to the app archive')
   check(fs.existsSync(path.join(resources, 'app.asar.unpacked', 'node_modules', 'onnxruntime-node')), 'the speech engine is unpacked next to the app archive')

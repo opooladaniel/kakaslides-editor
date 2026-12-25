@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.3: nothing else to install
+
+- **Captions work on a computer that has never had developer tools on it.** The speech-to-text engine
+  needs Microsoft's Visual C++ runtime; the installer now carries it, so it no longer matters whether the
+  computer already had it. (Before, making captions could fail on such a computer; everything else worked.)
+
 ## 2.13.2: installer and icon
 
 - **Windows installer**: `Kakaslides-Editor-Setup-<version>.exe`. Double-click it: it installs for the

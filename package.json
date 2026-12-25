@@ -1,6 +1,6 @@
 {
   "name": "kakaslides-editor",
-  "version": "2.13.2",
+  "version": "2.13.3",
   "description": "Local Electron video editor for animated title cards, transitions and web-novel slideshows (Monogatari/Shaft style), based on Kakaslides",
   "main": "./out/main/index.js",
   "scripts": {
