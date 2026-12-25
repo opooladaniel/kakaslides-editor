@@ -25,7 +25,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }): JSX.Element {
         Version {info?.version ?? '…'}
       </p>
       <p style={styles.text}>
-        A slideshow video editor for narrated card-style videos. Built on the open-source kakaslides by branlok. Videos are encoded with FFmpeg and speech is
+        A slideshow video editor for narrated card-style videos. Built on Kakaslides by branlok. Videos are encoded with FFmpeg and speech is
         turned into captions with Whisper, both on this computer: nothing you make is sent anywhere.
       </p>
       <div style={styles.update} data-testid="about-update">

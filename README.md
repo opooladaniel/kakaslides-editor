@@ -1,9 +1,9 @@
 # Kakaslides Editor
 
 A local desktop video editor for animated title cards, transition sequences, and web-novel
-slideshows, built for YouTube commentary. It started from
-[`branlok/kakaslides`](https://github.com/branlok/kakaslides) (Monogatari / Shaft-style cards)
-and now renders real motion: text animations, camera moves, transitions, and image and video
+slideshows, built for YouTube commentary. It is built on
+[Kakaslides](https://github.com/branlok/kakaslides) by [branlok](https://github.com/branlok), the web
+app for Monogatari / Shaft-style cards, and now renders real motion: text animations, camera moves, transitions, and image and video
 backgrounds, exported frame by frame to MP4 with music and sound effects.
 
 ![Editor](docs/screenshots/editor.png)
@@ -527,3 +527,16 @@ you have exported something similar, about how long it will take.
 and Kakaslides keeps a copy of the project as it is right then. Queue as many as you like (other formats,
 sizes, selected slides, from the playhead), then **Run queue** exports them one after another. Failed
 items stay in the list with the reason; cancelling keeps the rest waiting.
+
+## Credits
+
+- **Kakaslides, the original project: [branlok/kakaslides](https://github.com/branlok/kakaslides) by
+  [branlok](https://github.com/branlok).** This editor started from that code and its card style. The
+  idea, the look of the cards and the name are branlok's; the video editing built on top is this
+  repository's.
+- **Sound effects**: recordings by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com), CC0. The
+  full list is in [`scripts/sfx/CREDITS.md`](scripts/sfx/CREDITS.md).
+- **Fonts**, bundled through [Fontsource](https://fontsource.org): IBM Plex Sans, Shippori Mincho, Yuji Mai,
+  Noto Serif Display, Charm, Handjet and Silkscreen, each under its own open font licence.
+- **Engines**: [Electron](https://www.electronjs.org), [FFmpeg](https://ffmpeg.org) for encoding and
+  [Whisper](https://github.com/openai/whisper) for speech-to-text, run on your own computer.
