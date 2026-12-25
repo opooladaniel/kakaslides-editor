@@ -43,8 +43,9 @@ function createWindow(): void {
     // A 1366×768 laptop at 125% scaling is only 614 high: the window must still fit on it
     minHeight: 600,
     backgroundColor: '#161616',
-    // Window and taskbar icon (packaged builds also get build/icon.* via electron-builder)
-    icon: join(app.getAppPath(), 'resources', 'icon.png'),
+    // Window and taskbar icon. Found from this file (out/main), so it is the same picture in the
+    // installed app, in `npm run dev` and when a test script starts the app.
+    icon: join(__dirname, '../../resources/icon.png'),
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -166,6 +167,10 @@ ipcMain.on('app:showInFolder', (_event, target: unknown) => {
   if (statSync(target).isDirectory()) void shell.openPath(target)
   else shell.showItemInFolder(target)
 })
+
+// Windows groups taskbar buttons and picks their icon by this id; it is the same id the installer
+// gives the Start menu and desktop shortcuts, so a pinned shortcut and the running app are one button.
+if (process.platform === 'win32') app.setAppUserModelId('com.kakaslides.editor')
 
 app.whenReady().then(() => {
   // In the packaged app, drop the default menu: its hidden shortcuts (Ctrl+R reload, DevTools)

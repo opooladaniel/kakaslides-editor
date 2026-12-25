@@ -29,6 +29,24 @@ asarUnpack:
 win:
   executableName: kakaslides-editor
   icon: build/icon.ico
+  target:
+    - nsis
+  # No spaces, so the file keeps its name when it is downloaded from a web page
+  artifactName: Kakaslides-Editor-Setup-${version}.${ext}
+# The Windows installer: double-click, it installs for the current user (no administrator prompt),
+# adds Start menu and desktop shortcuts with the app's icon, and starts the app.
+nsis:
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Kakaslides Editor
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  uninstallDisplayName: Kakaslides Editor
+  # Projects, settings and the library stay on the computer when the app is uninstalled
+  deleteAppDataOnUninstall: false
 mac:
   category: public.app-category.video
 linux:

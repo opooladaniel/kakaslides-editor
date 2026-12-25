@@ -16,6 +16,9 @@ npm run dev
 ```
 
 Build an installer: `npm run build:win` (or `build:mac` / `build:linux`). The installer lands in `dist/`.
+On Windows it is `Kakaslides-Editor-Setup-<version>.exe`: double-click it and it installs for the current
+user, adds Start menu and desktop shortcuts, and starts the app. Uninstall it from Windows Settings → Apps;
+your projects, settings and library are kept.
 Check the built app before sharing it: `npm run smoke:packaged`.
 
 If `build:win` stops at "Cannot create symbolic link … winCodeSign", Windows is refusing to unpack two Mac

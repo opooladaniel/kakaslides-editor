@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.13.2: installer and icon
+
+- **Windows installer**: `Kakaslides-Editor-Setup-<version>.exe`. Double-click it: it installs for the
+  current user without an administrator prompt, adds Start menu and desktop shortcuts, and starts the app.
+  Uninstalling keeps your projects, settings and library.
+- **The app's own icon everywhere**: the window, the taskbar button, the shortcuts and the installer. The
+  window icon no longer falls back to the Electron logo when the app is started by a test script, and a
+  pinned shortcut and the running app are one taskbar button.
+
 ## 2.13.1: nebula
 
 - **Nebula** motion effect (Add → Motion → Space): clouds of coloured gas drifting over a starfield.
