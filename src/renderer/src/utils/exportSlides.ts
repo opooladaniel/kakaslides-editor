@@ -130,6 +130,8 @@ interface ExportTuning {
   cpuCanvas?: boolean
   /** Send frames with ipcRenderer.invoke instead of the frame port */
   invoke?: boolean
+  /** Encode held cards frame by frame, like before */
+  noHold?: boolean
   /** Frame batches allowed on their way to FFmpeg at once */
   inflight?: number
 }
@@ -160,6 +162,33 @@ async function grabFrame(
   stats.frames++
   return out
 }
+
+/** A stretch of frames that all look the same. `key` is null when the frame is one of a kind. */
+interface FrameRun {
+  frame: number
+  length: number
+  key: string | null
+}
+
+/** Splits frames [from, to) into runs of identical frames */
+async function planRuns(keyAt: (f: number) => string | null, from: number, to: number, signal?: AbortSignal): Promise<FrameRun[]> {
+  const runs: FrameRun[] = []
+  let last: FrameRun | null = null
+  for (let f = from; f < to; f++) {
+    const key = keyAt(f)
+    if (last && key !== null && key === last.key) last.length++
+    else runs.push((last = { frame: f, length: 1, key }))
+    // A very long project takes a second or two: let the window breathe and Cancel work
+    if ((f - from) % 20000 === 19999) {
+      await new Promise((r) => setTimeout(r))
+      throwIfAborted(signal)
+    }
+  }
+  return runs
+}
+
+/** Share of the video that must be held cards (a second or longer each) before they are encoded once */
+const HOLD_SHARE = 0.2
 
 /** Encoder choice for an export: Archive quality always uses x264, the best-looking encoder */
 function encoderFor(settings: ExportSettings): 'auto' | 'software' {
@@ -237,6 +266,18 @@ export async function exportTimelineToMp4(
     audioError ??= e
   })
 
+  // A frame is reusable only if both the slide AND the caption look the same
+  const keyAt = (f: number): string | null => {
+    const slideKey = frameCacheKey(slides, f)
+    if (slideKey === null) return null
+    const capKey = captionStateKey(options.captions, f, fps)
+    if (capKey === null) return null
+    const layerKey = options.layers?.length ? layersStateKey(options.layers, f) : ''
+    return layerKey === null ? null : `${slideKey}|${capKey}|${layerKey}`
+  }
+  const runs = await planRuns(keyAt, from, to, signal)
+  const heldFrames = runs.reduce((n, r) => n + (r.length >= fps ? r.length : 0), 0)
+
   // MP4 frames are converted to YUV on the graphics chip: 2.7x less data to move to FFmpeg
   const yuv = settings.format === 'mp4' && !tuning().rgba ? YuvConverter.create(width, height) : null
   const begun = await window.videoApi.beginExport({
@@ -247,6 +288,7 @@ export async function exportTimelineToMp4(
     preset: settings.preset,
     totalFrames: frameCount,
     audioLater: withAudio,
+    holdStills: settings.format === 'mp4' && !tuning().noHold && heldFrames >= frameCount * HOLD_SHARE,
     suggestedName: options.suggestedName,
     format: settings.format,
     gifOptimize: settings.gifOptimize,
@@ -312,31 +354,13 @@ export async function exportTimelineToMp4(
       if (sendError) throw sendError
     }
 
-    let frame = from
     let lastReport = 0
-
-    // A frame is reusable only if both the slide AND the caption look the same
-    const keyAt = (f: number): string | null => {
-      const slideKey = frameCacheKey(slides, f)
-      if (slideKey === null) return null
-      const capKey = captionStateKey(options.captions, f, fps)
-      if (capKey === null) return null
-      const layerKey = options.layers?.length ? layersStateKey(options.layers, f) : ''
-      return layerKey === null ? null : `${slideKey}|${capKey}|${layerKey}`
-    }
 
     Object.assign(stats, { render: 0, read: 0, wait: 0, post: 0, frames: 0, reused: 0 })
     const tStart = performance.now()
-    while (frame < to) {
+    for (const { frame, length: run, key } of runs) {
       throwIfAborted(signal)
       if (audioError) throw audioError
-      const key = keyAt(frame)
-
-      // Count how many following frames are identical to this one
-      let run = 1
-      if (key) {
-        while (frame + run < to && keyAt(frame + run) === key) run++
-      }
 
       if (key && cached.has(key)) {
         stats.reused += run
@@ -358,11 +382,10 @@ export async function exportTimelineToMp4(
         await flush()
       }
 
-      frame += run
       const now = performance.now()
-      if (now - lastReport > 100 || frame >= to) {
+      const done = frame + run - from
+      if (now - lastReport > 100 || done >= frameCount) {
         lastReport = now
-        const done = frame - from
         onProgress?.({
           phase: 'rendering',
           percent: Math.round((done / frameCount) * 100),
@@ -389,6 +412,7 @@ export async function exportTimelineToMp4(
         width,
         height,
         encoder: begun.encoder,
+        held: begun.held ? heldFrames : 0,
         input: begun.inputFormat,
         ...phases
       })
@@ -400,10 +424,11 @@ export async function exportTimelineToMp4(
       throw new ExportCancelledError()
     }
     await window.videoApi.cancelExport().catch(() => {})
-    if (!options.retrySoftware && String(err instanceof Error ? err.message : err).includes('HW_ENCODER_FAILED')) {
-      // The graphics card's encoder gave up part-way. Do the whole export again with the
-      // software encoder, to the same file, without asking where to save again.
-      console.warn('Hardware encoder failed, exporting again with x264:', err)
+    if (!options.retrySoftware && /HW_ENCODER_FAILED|HELD_ENCODE_FAILED/.test(String(err instanceof Error ? err.message : err))) {
+      // The graphics card's encoder gave up part-way (or the held cards could not be joined).
+      // Do the whole export again with the plain software encoder, to the same file, without asking
+      // where to save again.
+      console.warn(`${/HELD_/.test(String(err)) ? 'Joining the held cards failed' : 'Hardware encoder failed'}, exporting again with x264:`, err)
       onProgress?.({ phase: 'rendering', percent: 0, detail: 'retrying with the software encoder' })
       return exportTimelineToMp4(slides, fps, { ...options, retrySoftware: true })
     }

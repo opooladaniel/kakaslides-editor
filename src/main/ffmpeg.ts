@@ -5,6 +5,7 @@ import path from 'path'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
+import { HeldEncoder } from './heldEncoder'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
 /*
@@ -45,6 +46,8 @@ export interface ExportBeginRequest {
   retrySoftware?: boolean
   /** The audio mix is still being made: encode the picture now, add the audio in video:finish */
   audioLater?: boolean
+  /** A good part of the video is held cards: encode each of those once (see heldEncoder.ts). MP4 with x264 only. */
+  holdStills?: boolean
 }
 
 export interface ExportFrameChunk {
@@ -81,7 +84,11 @@ const DECODABLE_EXT = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.flac', '.aac', 
 
 interface Session {
   owner: WebContents
-  proc: ChildProcessWithoutNullStreams
+  /** Null when `held` does the encoding */
+  proc: ChildProcessWithoutNullStreams | null
+  held: HeldEncoder | null
+  /** A run of identical frames this long counts as held */
+  holdFrom: number
   tempDir: string
   tempOutPath: string
   filePath: string
@@ -141,7 +148,8 @@ async function cleanup(s: Session): Promise<void> {
 /** Stops FFmpeg and deletes the temp files of a session that will never be finished. */
 async function abortSession(s: Session): Promise<void> {
   s.cancelled = true
-  s.proc.kill('SIGKILL')
+  s.proc?.kill('SIGKILL')
+  await s.held?.kill()
   await Promise.race([s.exited, new Promise((r) => setTimeout(r, 3000))])
   await cleanup(s)
 }
@@ -239,27 +247,38 @@ function ffmpegFailure(s: Session): Error {
   return new Error(msg)
 }
 
-function writeChunk(s: Session, buf: Buffer): Promise<void> {
+function writeChunk(s: Session, proc: ChildProcessWithoutNullStreams, buf: Buffer): Promise<void> {
   return new Promise((resolve, reject) => {
     if (s.cancelled) return reject(new Error('EXPORT_CANCELLED'))
     if (s.exitCode !== undefined) return reject(ffmpegFailure(s))
-    const ok = s.proc.stdin.write(buf, (err) => {
+    const ok = proc.stdin.write(buf, (err) => {
       if (err && !ok) reject(s.cancelled ? new Error('EXPORT_CANCELLED') : ffmpegFailure(s))
     })
     if (ok) resolve()
     else {
       const onDrain = () => {
-        s.proc.stdin.off('close', onClose)
+        proc.stdin.off('close', onClose)
         resolve()
       }
       const onClose = () => {
-        s.proc.stdin.off('drain', onDrain)
+        proc.stdin.off('drain', onDrain)
         reject(s.cancelled ? new Error('EXPORT_CANCELLED') : ffmpegFailure(s))
       }
-      s.proc.stdin.once('drain', onDrain)
-      s.proc.stdin.once('close', onClose)
+      proc.stdin.once('drain', onDrain)
+      proc.stdin.once('close', onClose)
     }
   })
+}
+
+/**
+ * Something about the pieces of a held-cards export went wrong (not a full disk, not a cancel):
+ * the window exports again the ordinary way, to the same file.
+ */
+function heldFailure(s: Session, err: unknown): Error {
+  if (s.cancelled) return new Error('EXPORT_CANCELLED')
+  if (DISK_FULL_RE.test(s.stderr) || (err as NodeJS.ErrnoException)?.code === 'ENOSPC') return diskFullError(path.dirname(s.filePath))
+  failedHw = { owner: s.owner, filePath: s.filePath }
+  return new Error(`HELD_ENCODE_FAILED: ${err instanceof Error ? err.message : String(err)}\n${s.stderr.trim().slice(-1500)}`)
 }
 
 /** Runs a short FFmpeg job (muxing) for a session; cancelling the export kills it */
@@ -372,7 +391,7 @@ export function registerFfmpegHandlers(): void {
     const estimate = estimateExportBytes({ format, width, height, fps, frames: totalFrames, crf, gifOptimize: !!payload.gifOptimize })
     await checkFreeSpace(path.dirname(filePath), estimate * (audioLater ? 2 : 1), format === 'mov')
     const tempDir = await makeWorkDir(filePath)
-    const tempOutPath = path.join(tempDir, audioLater ? `video.${ext}` : `output.${ext}`)
+    const tempOutPath = path.join(tempDir, audioLater || payload.holdStills ? `video.${ext}` : `output.${ext}`)
 
     let audioPath: string | null = null
     const upload = payload.audioId ? audioUploads.get(String(payload.audioId)) : undefined
@@ -396,22 +415,10 @@ export function registerFfmpegHandlers(): void {
     if (format === 'mp4' && payload.encoder !== 'software' && !payload.retrySoftware)
       encoder = (await workingHwEncoders(ffmpegBinary()))[0] ?? 'libx264'
 
-    const args = [
-      '-y',
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-f',
-      'rawvideo',
-      '-pix_fmt',
-      yuvIn ? 'yuv420p' : 'rgba',
-      '-s',
-      `${width}x${height}`,
-      '-framerate',
-      String(fps),
-      '-i',
-      'pipe:0'
-    ]
+    const input = ['-f', 'rawvideo', '-pix_fmt', yuvIn ? 'yuv420p' : 'rgba', '-s', `${width}x${height}`, '-framerate', String(fps)]
+    const args = ['-y', '-hide_banner', '-loglevel', 'error', ...input, '-i', 'pipe:0']
+    let held: HeldEncoder | null = null
+    const useHeld = encoder === 'libx264' && !!payload.holdStills && !payload.retrySoftware && !audioPath
     if (gif) {
       // Two-pass palette in one graph: per-clip palette + ordered dithering keeps flat colours clean
       const gfps = payload.gifOptimize ? Math.min(fps, 15) : Math.min(fps, 50)
@@ -483,14 +490,14 @@ export function registerFfmpegHandlers(): void {
       args.push(tempOutPath)
     } else {
     if (audioPath) args.push('-i', audioPath)
-    args.push(
+    const pictureArgs = (quality: number): string[] => [
       '-map',
       '0:v:0',
       // Canvas pixels are full-range sRGB. Without an explicit matrix swscale assumes BT.601,
       // which visibly shifts flat colours (the signature red). Convert with BT.709 / limited range.
       // (Frames converted on the GPU already went through exactly this conversion.)
       ...(yuvIn ? [] : ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p']),
-      ...videoCodecArgs(encoder as HwEncoder | 'libx264', crf, preset),
+      ...videoCodecArgs(encoder as HwEncoder | 'libx264', quality, preset),
       '-r',
       String(fps),
       '-colorspace',
@@ -501,7 +508,26 @@ export function registerFfmpegHandlers(): void {
       'bt709',
       '-color_range',
       'tv'
-    )
+    ]
+    if (useHeld) {
+      // Pieces that will be joined need the same stream parameters, whatever is in them.
+      // x264 spends more on a picture it sees is held; alone, a still needs a lower crf to look the same.
+      const joinable = ['-x264-params', 'stitchable=1']
+      held = new HeldEncoder({
+        ffmpeg: ffmpegBinary(),
+        dir: tempDir,
+        width,
+        height,
+        fps,
+        input,
+        moving: [...pictureArgs(crf), ...joinable],
+        still: [...pictureArgs(Math.max(1, crf - 10)), ...joinable],
+        onStderr: (t) => {
+          if (session?.held === held) session!.stderr = (session!.stderr + t).slice(-6000)
+        }
+      })
+    }
+    args.push(...pictureArgs(crf))
     if (audioPath) args.push('-map', '1:a:0', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000')
     // The video ends when stdin closes after exactly totalFrames frames; the audio was mixed to
     // the same length. (Don't use -frames:v: it ends the whole output early and truncates audio.)
@@ -509,9 +535,9 @@ export function registerFfmpegHandlers(): void {
     args.push(tempOutPath)
     }
 
-    let proc: ChildProcessWithoutNullStreams
+    let proc: ChildProcessWithoutNullStreams | null = null
     try {
-      proc = spawn(ffmpegBinary(), args, { windowsHide: true })
+      if (!held) proc = spawn(ffmpegBinary(), args, { windowsHide: true })
     } catch (err) {
       await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {})
       throw new Error(`Could not start FFmpeg: ${err instanceof Error ? err.message : String(err)}`)
@@ -520,6 +546,8 @@ export function registerFfmpegHandlers(): void {
     const s: Session = {
       owner: event.sender,
       proc,
+      held,
+      holdFrom: fps,
       tempDir,
       tempOutPath,
       filePath,
@@ -536,23 +564,26 @@ export function registerFfmpegHandlers(): void {
       format,
       audioLater
     }
-    s.exited = new Promise((resolve) => {
-      proc.on('error', (err) => {
-        s.stderr += `\n${err.message}`
-        s.exitCode = -1
-        resolve(-1)
+    if (proc) {
+      const p = proc
+      s.exited = new Promise((resolve) => {
+        p.on('error', (err) => {
+          s.stderr += `\n${err.message}`
+          s.exitCode = -1
+          resolve(-1)
+        })
+        p.on('close', (code) => {
+          s.exitCode = code
+          resolve(code)
+        })
       })
-      proc.on('close', (code) => {
-        s.exitCode = code
-        resolve(code)
+      p.stderr.on('data', (d: Buffer) => {
+        s.stderr = (s.stderr + d.toString()).slice(-6000)
       })
-    })
-    proc.stderr.on('data', (d: Buffer) => {
-      s.stderr = (s.stderr + d.toString()).slice(-6000)
-    })
-    proc.stdin.on('error', () => {
-      /* surfaced through writeChunk / exit code */
-    })
+      p.stdin.on('error', () => {
+        /* surfaced through writeChunk / exit code */
+      })
+    }
     session = s
     // A long export shouldn't stop because the computer went to sleep, or crawl because the
     // window was minimised
@@ -576,7 +607,7 @@ export function registerFfmpegHandlers(): void {
       owner.removeListener('did-start-navigation', onNavigate)
     }
 
-    return { filePath, encoder, inputFormat: yuvIn ? 'yuv420p' : 'rgba' }
+    return { filePath, encoder, inputFormat: yuvIn ? 'yuv420p' : 'rgba', held: !!held }
   })
 
   ipcMain.handle('video:frames', (event, chunks: ExportFrameChunk[]) => {
@@ -646,8 +677,18 @@ export function registerFfmpegHandlers(): void {
         if (!buf) return { missing: chunk.key, written: s.framesWritten }
       }
       if (!buf) throw new Error('Frame chunk has no pixels.')
+      if (s.held) {
+        try {
+          if (repeat >= s.holdFrom) await s.held.held(buf, repeat, chunk.key)
+          else for (let i = 0; i < repeat; i++) await s.held.moving(buf)
+        } catch (err) {
+          throw heldFailure(s, err)
+        }
+        s.framesWritten += repeat
+        continue
+      }
       for (let i = 0; i < repeat; i++) {
-        await writeChunk(s, buf)
+        await writeChunk(s, s.proc!, buf)
         s.framesWritten++
       }
     }
@@ -722,16 +763,22 @@ export function registerFfmpegHandlers(): void {
   ipcMain.handle('video:finish', async (event, audioId?: string) => {
     const s = requireSession(event.sender)
     try {
-      s.proc.stdin.end()
-      const code = await s.exited
-      if (s.cancelled) throw new Error('EXPORT_CANCELLED')
-      if (code !== 0) throw ffmpegFailure(s)
+      if (s.held) {
+        await s.held.finish(s.tempOutPath).catch((err) => {
+          throw heldFailure(s, err)
+        })
+      } else {
+        s.proc!.stdin.end()
+        const code = await s.exited
+        if (s.cancelled) throw new Error('EXPORT_CANCELLED')
+        if (code !== 0) throw ffmpegFailure(s)
+      }
       let result = s.tempOutPath
       const upload = s.audioLater && audioId ? takeAudioUpload(String(audioId), event.sender) : null
       if (upload) {
         result = path.join(s.tempDir, `output.${FORMATS[s.format].ext}`)
         await muxAudio(s, upload.path, result).finally(() => fs.rm(upload.dir, { recursive: true, force: true }).catch(() => {}))
-      } else if (s.audioLater && s.format !== 'webm') {
+      } else if ((s.audioLater || s.held) && s.format !== 'webm') {
         // No audio after all: still move the index to the front so the file starts playing at once
         result = path.join(s.tempDir, `output.${FORMATS[s.format].ext}`)
         await runFfmpeg(s, ['-i', s.tempOutPath, '-c', 'copy', '-movflags', '+faststart', result])
@@ -747,7 +794,8 @@ export function registerFfmpegHandlers(): void {
     const s = session
     if (!s || s.owner !== event.sender) return
     s.cancelled = true
-    s.proc.kill('SIGKILL')
+    s.proc?.kill('SIGKILL')
+    await s.held?.kill()
     await s.exited
     await cleanup(s)
   })

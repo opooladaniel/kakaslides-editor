@@ -111,8 +111,9 @@ interface Window {
       inputFormat?: 'rgba' | 'yuv420p'
       encoder?: 'auto' | 'software'
       retrySoftware?: boolean
+      holdStills?: boolean
       audioLater?: boolean
-    }) => Promise<{ filePath: string; encoder: string; inputFormat: 'rgba' | 'yuv420p' } | null>
+    }) => Promise<{ filePath: string; encoder: string; inputFormat: 'rgba' | 'yuv420p'; held: boolean } | null>
     hardwareEncoders: () => Promise<string[]>
     openFramePort?: () => void
     beginAudio: () => Promise<string>

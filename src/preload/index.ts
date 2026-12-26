@@ -17,6 +17,7 @@ export interface ExportBeginRequest {
   inputFormat?: 'rgba' | 'yuv420p'
   encoder?: 'auto' | 'software'
   retrySoftware?: boolean
+  holdStills?: boolean
   audioLater?: boolean
 }
 
@@ -35,7 +36,7 @@ export interface MediaSelection {
 contextBridge.exposeInMainWorld('videoApi', {
   beginExport: (
     payload: ExportBeginRequest
-  ): Promise<{ filePath: string; encoder: string; inputFormat: 'rgba' | 'yuv420p' } | null> =>
+  ): Promise<{ filePath: string; encoder: string; inputFormat: 'rgba' | 'yuv420p'; held: boolean } | null> =>
     ipcRenderer.invoke('video:begin', payload),
   /**
    * Opens a direct channel for export frames (much faster than invoke for megabytes per frame).
