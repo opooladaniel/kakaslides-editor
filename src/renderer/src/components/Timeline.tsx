@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { NumberInput } from './fields'
 import { useEditorStore, getTotalFrames, getSlideAtFrame } from '../store/useEditorStore'
-import { PRESET_THEMES } from '../renderer/renderSlide'
 import { Icon } from './Icon'
-import { stripHighlights } from '../utils/textMarkup'
 import { markersToChapters } from '../utils/markers'
 import { MARKER_COLORS } from '../store/useEditorStore'
 import { bpmGridFrames, detectBeats, estimateTempo, snapFrameToBeat, WaveformData } from '../utils/audioWaveform'
@@ -13,15 +11,12 @@ import { MusicLane } from './MusicLane'
 import { VoiceLane } from './VoiceLane'
 import { LayerLane } from './LayerLane'
 import { VoiceAnalysis, analyzeVoice } from '../utils/speech'
-import { isVideoSrc } from '../types/slide'
-import { SlideThumb } from './SlideThumb'
-import { transitionFramesOf, animationFramesOf } from '../utils/timeline'
+import { SlideStrip } from './SlideStrip'
 
 const RULER_H = 22
 const TRACK_H = 56
 /** The slide strip grows with the timeline panel up to this height */
 const TRACK_MAX = 220
-const HANDLE_W = 7
 const SNAP_FRAMES = 3
 const RULER_STEPS_SEC = [0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600]
 
@@ -92,7 +87,6 @@ export function Timeline(): JSX.Element {
   const setCurrentFrame = useEditorStore((s) => s.setCurrentFrame)
   const selectSlide = useEditorStore((s) => s.selectSlide)
   const updateSlide = useEditorStore((s) => s.updateSlide)
-  const moveSlide = useEditorStore((s) => s.moveSlide)
   const togglePlay = useEditorStore((s) => s.togglePlay)
   const stepFrame = useEditorStore((s) => s.stepFrame)
   const splitSlideAtPlayhead = useEditorStore((s) => s.splitSlideAtPlayhead)
@@ -103,9 +97,6 @@ export function Timeline(): JSX.Element {
   const [snapEnabled, setSnapEnabled] = useState(true)
   const [zoom, setZoom] = useState(1) // 1 = whole timeline fits the viewport
   const [viewportW, setViewportW] = useState(800)
-  const [dragFrom, setDragFrom] = useState<number | null>(null)
-  const [dropAt, setDropAt] = useState<number | null>(null)
-  const [overHandle, setOverHandle] = useState(false) // disables HTML5 drag while trimming
   const [beatEvery, setBeatEvery] = useState(1)
   const [beatMenu, setBeatMenu] = useState(false)
   useEffect(() => {
@@ -368,6 +359,13 @@ export function Timeline(): JSX.Element {
   }, [fps, ppf, viewFrames])
 
   const playheadX = currentFrame * ppf
+
+  // The lanes are redrawn only when what they show changes, not each time the playhead moves, so
+  // the functions they are given stay the same from one render to the next
+  const trimRef = useRef(onHandleDown)
+  trimRef.current = onHandleDown
+  const onTrim = useCallback((e: React.PointerEvent<HTMLDivElement>, index: number) => trimRef.current(e, index), [])
+  const seekSec = useCallback((sec: number) => setCurrentFrame(Math.round(sec * fps)), [setCurrentFrame, fps])
 
   return (
     <div style={{ padding: '6px 12px 12px', color: 'var(--text)', userSelect: 'none', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
@@ -732,23 +730,7 @@ export function Timeline(): JSX.Element {
                 </span>
               </div>
             )}
-            {ticks.map((t) => (
-              <div
-                key={t.frame}
-                style={{
-                  position: 'absolute',
-                  left: t.frame * ppf,
-                  top: 0,
-                  bottom: 0,
-                  pointerEvents: 'none'
-                }}
-              >
-                <span style={{ position: 'absolute', left: 4, top: 3, fontSize: 10, lineHeight: '12px', color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
-                  {t.label}
-                </span>
-                <span style={{ position: 'absolute', left: 0, bottom: 0, width: 1, height: 6, background: 'var(--line-2)' }} />
-              </div>
-            ))}
+            <Ticks ticks={ticks} ppf={ppf} />
             {markers.map((m) => (
               <div
                 key={m.id}
@@ -825,171 +807,7 @@ export function Timeline(): JSX.Element {
             aria-orientation="horizontal"
             style={{ display: 'flex', flex: '1 0 auto', minHeight: TRACK_H, maxHeight: TRACK_MAX, height: TRACK_H, position: 'relative' }}
           >
-            {slides.map((slide, i) => {
-              const frames = Math.max(1, slide.durationFrames)
-              const width = frames * ppf
-              const isPrimary = slide.id === selectedSlideId
-              const isSelected = isPrimary || selectedIds.includes(slide.id)
-              const theme = PRESET_THEMES[slide.preset]
-              const bg = slide.transparentBg
-                ? 'repeating-conic-gradient(#3a3a3a 0% 25%, #262626 0% 50%) 0 0 / 12px 12px'
-                : (slide.customBgColor ?? theme.bg)
-              const fg = slide.customTextColor ?? theme.text
-              const hasBg = Boolean(slide.bgImageSrc)
-              const bgIsImage = hasBg && !isVideoSrc(slide.bgImageSrc)
-              const trW = i > 0 ? transitionFramesOf(slide) * ppf : 0
-              const badges: { icon: 'sparkles' | 'move' | 'film' | 'volume'; title: string }[] = []
-              if (slide.animation) badges.push({ icon: 'sparkles', title: `Text: ${slide.animation}` })
-              if (slide.camera) badges.push({ icon: 'move', title: `Camera: ${slide.camera}` })
-              if (hasBg && !bgIsImage) badges.push({ icon: 'film', title: 'Video background' })
-              if (slide.sfx && slide.sfx !== 'none') badges.push({ icon: 'volume', title: `Sound: ${slide.sfx}` })
-
-              return (
-                <div
-                  key={slide.id}
-                  data-slide-clip={i}
-                  // One stop for the Tab key (the selected slide); Enter on it puts the playhead at its start
-                  role="option"
-                  aria-selected={isSelected}
-                  aria-label={`Slide ${i + 1} of ${slides.length}: ${stripHighlights(slide.text).replace(/\n/g, ' ').slice(0, 80) || 'no text'}, ${(frames / fps).toFixed(1)} seconds`}
-                  tabIndex={isPrimary || (!slides.some((x) => x.id === selectedSlideId) && i === 0) ? 0 : -1}
-                  className="slide-clip"
-                  onKeyDown={(e) => {
-                    if (e.key !== 'Enter' || e.target !== e.currentTarget) return
-                    e.preventDefault()
-                    selectSlide(slide.id)
-                    setCurrentFrame(slides.slice(0, i).reduce((n, x) => n + Math.max(1, x.durationFrames), 0))
-                  }}
-                  draggable={!overHandle}
-                  onDragStart={(e) => {
-                    setDragFrom(i)
-                    e.dataTransfer.effectAllowed = 'move'
-                    e.dataTransfer.setData('text/plain', String(i))
-                  }}
-                  onDragOver={(e) => {
-                    if (dragFrom === null) return
-                    e.preventDefault()
-                    setDropAt(i)
-                  }}
-                  onDragLeave={() => setDropAt((cur) => (cur === i ? null : cur))}
-                  onDrop={(e) => {
-                    e.preventDefault()
-                    if (dragFrom !== null && dragFrom !== i) {
-                      moveSlide(dragFrom, i)
-                      selectSlide(slides[dragFrom].id)
-                    }
-                    setDragFrom(null)
-                    setDropAt(null)
-                  }}
-                  onDragEnd={() => {
-                    setDragFrom(null)
-                    setDropAt(null)
-                  }}
-                  onClick={(e) => {
-                    if (e.ctrlKey || e.metaKey) {
-                      useEditorStore.getState().toggleSelect(slide.id)
-                      return
-                    }
-                    if (e.shiftKey) {
-                      useEditorStore.getState().selectRange(slide.id)
-                      return
-                    }
-                    selectSlide(slide.id)
-                    setCurrentFrame(frameFromClientX(e.clientX))
-                  }}
-                  title={`#${i + 1}  ${stripHighlights(slide.text).replace(/\n/g, ' ')}  (${frames}f · ${(frames / fps).toFixed(2)}s)${
-                    slide.transition ? `  · in: ${slide.transition}` : ''
-                  }${slide.animation ? `  · text: ${slide.animation} ${animationFramesOf(slide)}f` : ''}${
-                    slide.camera ? `  · camera: ${slide.camera}` : ''
-                  }`}
-                  style={{
-                    position: 'relative',
-                    flex: 'none',
-                    width,
-                    boxSizing: 'border-box',
-                    background: bg,
-                    color: hasBg ? '#fff' : fg,
-                    borderRight: '1px solid var(--bg-0)',
-                    opacity: dragFrom === i ? 0.45 : 1,
-                    fontSize: 12,
-                    overflow: 'hidden',
-                    whiteSpace: 'nowrap',
-                    cursor: 'grab'
-                  }}
-                >
-                  <SlideThumb slide={slide} aspect={aspect} height={trackH} />
-                  {isSelected && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        boxShadow: isPrimary ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 2px rgba(255,255,255,0.45)',
-                        pointerEvents: 'none',
-                        zIndex: 2
-                      }}
-                    />
-                  )}
-                  {dropAt === i && dragFrom !== null && dragFrom !== i && (
-                    <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: 'var(--accent)', zIndex: 3 }} />
-                  )}
-                  {trW > 0 && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: 0,
-                        bottom: 0,
-                        width: trW,
-                        background: 'linear-gradient(90deg, rgba(255,255,255,0.4), rgba(255,255,255,0))',
-                        pointerEvents: 'none',
-                        zIndex: 1
-                      }}
-                    />
-                  )}
-                  {badges.length > 0 && width > 16 + badges.length * 14 && (
-                    <span style={clipBadges}>
-                      {badges.map((b) => (
-                        <span key={b.icon} title={b.title} style={{ display: 'inline-flex' }}>
-                          <Icon name={b.icon} size={11} stroke={2} />
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                  {width > 70 && (
-                    <span style={{ ...clipBadges, left: 'auto', right: HANDLE_W + 2 }}>
-                      {frames}f
-                    </span>
-                  )}
-                  {slide.thumbnail && (
-                    <span
-                      title="YouTube thumbnail: stays at the end and is left out of the exported video"
-                      data-testid="thumbnail-clip"
-                      style={{ ...clipBadges, top: 3, bottom: 'auto', background: 'var(--accent)', color: 'var(--accent-ink, #111)', fontWeight: 600 }}
-                    >
-                      {width > 80 ? 'Thumbnail, not in the video' : 'Thumbnail'}
-                    </span>
-                  )}
-                  <div
-                    onPointerDown={(e) => onHandleDown(e, i)}
-                    data-trim-handle={i}
-                    onClick={(e) => e.stopPropagation()}
-                    onMouseEnter={() => setOverHandle(true)}
-                    onMouseLeave={() => setOverHandle(false)}
-                    title="Drag to trim"
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      right: 0,
-                      bottom: 0,
-                      width: HANDLE_W,
-                      cursor: 'ew-resize',
-                      background: isSelected ? 'rgba(255,255,255,0.55)' : 'rgba(128,128,128,0.28)',
-                      zIndex: 3
-                    }}
-                  />
-                </div>
-              )
-            })}
+            <SlideStrip slides={slides} selectedSlideId={selectedSlideId} selectedIds={selectedIds} aspect={aspect} fps={fps} ppf={ppf} trackH={trackH} onTrim={onTrim} frameFromClientX={frameFromClientX} />
           </div>
 
           {/* Music clips; the empty part of the lane scrubs */}
@@ -1013,7 +831,7 @@ export function Timeline(): JSX.Element {
                 fps={fps}
                 widthPx={trackW}
                 offsetSec={voiceOffsetSec}
-                onSeekSec={(sec) => setCurrentFrame(Math.round(sec * fps))}
+                onSeekSec={seekSec}
               />
             </div>
           )}
@@ -1041,7 +859,9 @@ export function Timeline(): JSX.Element {
               position: 'absolute',
               top: 0,
               bottom: 0,
-              left: playheadX,
+              left: 0,
+              // A transform moves it without laying out the whole timeline again
+              transform: `translateX(${playheadX}px)`,
               width: 1.5,
               marginLeft: -0.75,
               background: 'var(--now)',
@@ -1059,6 +879,31 @@ export function Timeline(): JSX.Element {
   )
 }
 
+/** Times on the ruler */
+const Ticks = memo(function Ticks({ ticks, ppf }: { ticks: { frame: number; label: string }[]; ppf: number }): JSX.Element {
+  return (
+    <>
+      {ticks.map((t) => (
+        <div
+          key={t.frame}
+          style={{
+            position: 'absolute',
+            left: t.frame * ppf,
+            top: 0,
+            bottom: 0,
+            pointerEvents: 'none'
+          }}
+        >
+          <span style={{ position: 'absolute', left: 4, top: 3, fontSize: 10, lineHeight: '12px', color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
+            {t.label}
+          </span>
+          <span style={{ position: 'absolute', left: 0, bottom: 0, width: 1, height: 6, background: 'var(--line-2)' }} />
+        </div>
+      ))}
+    </>
+  )
+})
+
 const markerBar: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -1068,24 +913,6 @@ const markerBar: React.CSSProperties = {
   borderRadius: 'var(--radius-lg)',
   background: 'var(--bg-2)',
   color: 'var(--text-2)'
-}
-
-/** Small dark pill on a clip (icons for animation/camera/video/sound, frame count) */
-const clipBadges: React.CSSProperties = {
-  position: 'absolute',
-  left: 4,
-  bottom: 4,
-  zIndex: 2,
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 3,
-  height: 15,
-  padding: '0 4px',
-  borderRadius: 3,
-  background: 'rgba(0,0,0,0.62)',
-  color: '#e8e8e8',
-  fontSize: 10,
-  pointerEvents: 'none'
 }
 
 const beatPopover: React.CSSProperties = {

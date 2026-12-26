@@ -11,7 +11,7 @@ the Dec 21 review turned up, except what is listed under "Still open".
 - **Code signing.** The Windows installer is not signed, so Windows SmartScreen warns the first time
   someone runs it. Needs a code-signing certificate (bought, per year).
 - **An address for the update check.** The check is built and tested, and stays off until `package.json`
-  has `kakaslides.updateFeed` (see the README): it needs a place on the web where new versions are put.
+  has `kakaslides.updateFeed` (see `docs/manual.md`): it needs a place on the web where new versions are put.
 - **Installers for Mac and Linux have not been built**, and nobody has used the app on either.
 - **Not yet tried on a real laptop**: a small screen at 125 to 150% scaling, a Windows user name with spaces
   or accented letters, and a laptop graphics chip (the fresh Windows test machines have none at all).
