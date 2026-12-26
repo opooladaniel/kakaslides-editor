@@ -45,6 +45,12 @@ export function detectSpeech(channels: Float32Array[], sampleRate: number): Spee
     }
     rms[i] = Math.sqrt(sum / win)
   }
+  return speechRegions(rms, length / sampleRate)
+}
+
+/** The same from loudness that is already measured, one value per 20 ms */
+export function speechRegions(rms: Float32Array, duration: number): SpeechRegion[] {
+  const n = rms.length
   const sorted = Float32Array.from(rms).sort()
   const floor = percentile(sorted, 0.1)
   const speak = percentile(sorted, 0.9)
@@ -67,7 +73,6 @@ export function detectSpeech(channels: Float32Array[], sampleRate: number): Spee
     if (last && r.start - last.end < 0.5) last.end = r.end
     else merged.push({ ...r })
   }
-  const duration = length / sampleRate
   return merged
     .filter((r) => r.end - r.start >= 0.12)
     .map((r) => ({ start: Math.max(0, r.start - 0.08), end: Math.min(duration, r.end + 0.25) }))
@@ -99,21 +104,44 @@ function computePeaks(channels: Float32Array[], sampleRate: number, perSecond: n
 const cache = new Map<string, Promise<VoiceAnalysis>>()
 const done = new Map<string, VoiceAnalysis>()
 
+const PEAKS_PER_SECOND = 120
+
+/**
+ * Has FFmpeg read the file and measure it as it goes: an hour of speech would take over a gigabyte
+ * in this window and stop it for seconds. Null when that is not possible (then it is decoded here).
+ */
+async function measureOutside(src: string): Promise<VoiceAnalysis | null> {
+  const measure = window.videoApi?.measureVoice
+  if (!measure || !src.startsWith('media:')) return null
+  try {
+    const { durationSec, rms, peaks } = await measure(src, PEAKS_PER_SECOND)
+    let max = 0.001
+    for (const p of peaks) if (p > max) max = p
+    return { durationSec, peaks: Array.from(peaks, (p) => p / max), peaksPerSecond: PEAKS_PER_SECOND, regions: speechRegions(rms, durationSec) }
+  } catch {
+    return null
+  }
+}
+
 /** Decodes and analyses a voice file once per source (cached). */
 export function analyzeVoice(src: string): Promise<VoiceAnalysis> {
   const hit = cache.get(src)
   if (hit) return hit
   const job = (async () => {
+    const measured = await measureOutside(src)
+    if (measured) {
+      done.set(src, measured)
+      return measured
+    }
     const resp = await fetch(src)
     if (!resp.ok) throw new Error(`Could not read the voiceover (HTTP ${resp.status})`)
     const buf = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(await resp.arrayBuffer())
     const channels: Float32Array[] = []
     for (let c = 0; c < buf.numberOfChannels; c++) channels.push(buf.getChannelData(c))
-    const peaksPerSecond = 120
     const result: VoiceAnalysis = {
       durationSec: buf.duration,
-      peaks: computePeaks(channels, buf.sampleRate, peaksPerSecond),
-      peaksPerSecond,
+      peaks: computePeaks(channels, buf.sampleRate, PEAKS_PER_SECOND),
+      peaksPerSecond: PEAKS_PER_SECOND,
       regions: detectSpeech(channels, buf.sampleRate)
     }
     done.set(src, result)

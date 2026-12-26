@@ -4,6 +4,7 @@ import fs from 'fs/promises'
 import path from 'path'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
+import { VoiceMeter } from './voiceMeter'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
@@ -301,6 +302,19 @@ function muxAudio(s: Session, wavPath: string, out: string): Promise<void> {
     ...(s.format === 'webm' ? [] : ['-movflags', '+faststart']),
     out
   ])
+}
+
+/** The local file behind a media:// address, if it is a sound (or video) FFmpeg may read */
+function decodablePath(src: unknown): string {
+  let filePath: string | null = null
+  try {
+    const url = new URL(String(src))
+    if (url.protocol === 'media:') filePath = url.searchParams.get('path')
+  } catch {
+    /* not a URL */
+  }
+  if (!filePath || !path.isAbsolute(filePath) || !DECODABLE_EXT.has(path.extname(filePath).toLowerCase())) throw new Error('This file cannot be decoded here.')
+  return filePath
 }
 
 function requireSession(sender: WebContents): Session {
@@ -675,15 +689,7 @@ export function registerFfmpegHandlers(): void {
   // Decodes just part of an audio (or video) file, for exporting a short range of a long
   // voiceover without decoding all of it. Returns interleaved stereo 32-bit float samples.
   ipcMain.handle('audio:decodeWindow', async (_event, req: { src: string; startSec: number; durSec: number; sampleRate: number }) => {
-    let filePath: string | null = null
-    try {
-      const url = new URL(String(req?.src))
-      if (url.protocol === 'media:') filePath = url.searchParams.get('path')
-    } catch {
-      /* not a URL */
-    }
-    const ext = filePath ? path.extname(filePath).toLowerCase() : ''
-    if (!filePath || !path.isAbsolute(filePath) || !DECODABLE_EXT.has(ext)) throw new Error('This file cannot be decoded here.')
+    const filePath = decodablePath(req?.src)
     const startSec = Math.max(0, Number(req.startSec) || 0)
     const durSec = Number(req.durSec)
     const sampleRate = Math.round(Number(req.sampleRate))
@@ -693,7 +699,7 @@ export function registerFfmpegHandlers(): void {
     return new Promise<Uint8Array>((resolve, reject) => {
       const proc = spawn(
         ffmpegBinary(),
-        ['-hide_banner', '-loglevel', 'error', '-ss', String(startSec), '-t', String(durSec), '-i', filePath!, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(sampleRate), 'pipe:1'],
+        ['-hide_banner', '-loglevel', 'error', '-ss', String(startSec), '-t', String(durSec), '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(sampleRate), 'pipe:1'],
         { windowsHide: true }
       )
       const parts: Buffer[] = []
@@ -705,6 +711,37 @@ export function registerFfmpegHandlers(): void {
         if (code !== 0) return reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
         const all = Buffer.concat(parts)
         resolve(new Uint8Array(all.buffer, all.byteOffset, all.byteLength - (all.byteLength % 8)))
+      })
+    })
+  })
+
+  // Loudness and peaks of a whole voiceover, worked out while FFmpeg decodes it. Decoding it in the
+  // window instead takes over a gigabyte for an hour of speech and stops the editor for seconds.
+  ipcMain.handle('audio:measureVoice', async (_event, req: { src: string; peaksPerSecond: number }) => {
+    const filePath = decodablePath(req?.src)
+    const peaksPerSecond = Math.round(Number(req.peaksPerSecond))
+    if (!(peaksPerSecond >= 1 && peaksPerSecond <= 1000)) throw new Error('Bad request.')
+    const stat = await fs.stat(filePath).catch(() => null)
+    if (!stat?.isFile()) throw new Error('file not found')
+    const rate = 44100
+    const meter = new VoiceMeter(rate, peaksPerSecond)
+    return new Promise((resolve, reject) => {
+      const proc = spawn(ffmpegBinary(), ['-hide_banner', '-nostats', '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(rate), 'pipe:1'], { windowsHide: true })
+      let err = ''
+      let info = ''
+      proc.stdout.on('data', (d: Buffer) => meter.push(d))
+      proc.stderr.on('data', (d: Buffer) => {
+        if (info.length < 20000) info += d.toString()
+        err = (err + d.toString()).slice(-2000)
+      })
+      proc.on('error', reject)
+      proc.on('close', (code) => {
+        // FFmpeg turns one channel into two that are 3 dB quieter; the editor plays them as loud as the one
+        const mono = /Stream #0:\d.*Audio:.*\bmono\b/.test(info.split('Output #0')[0])
+        const out = meter.done(mono ? Math.SQRT2 : 1)
+        // A damaged file can end in an error after most of it was read: use what there is
+        if (out.durationSec > 0) resolve(out)
+        else reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
       })
     })
   })
