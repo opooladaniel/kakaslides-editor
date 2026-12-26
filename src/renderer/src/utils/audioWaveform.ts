@@ -13,12 +13,41 @@ export interface WaveformData {
 export const DEFAULT_BEAT_SENSITIVITY = 0.5
 export const ONSET_RATE = 100
 
+/** Shorter files are decoded in the window: it takes no time, and their waveform is drawn finer */
+const MIN_OUTSIDE_SEC = 10
+
+/**
+ * Has FFmpeg read the song and measure it as it goes. Decoding an hour of music in this window takes
+ * over a gigabyte and stops it for a second. Null when that is not possible (then it is decoded here).
+ */
+async function measureOutside(url: string, fps: number, peaksPerSecond: number, sensitivity: number): Promise<WaveformData | null> {
+  const measure = typeof window !== 'undefined' ? window.videoApi?.measureMusic : undefined
+  if (!measure || !url.startsWith('media:')) return null
+  try {
+    const m = await measure(url, fps, peaksPerSecond)
+    if (!m || m.durationSec < MIN_OUTSIDE_SEC) return null
+    let max = 0.001
+    for (const p of m.peaks) if (p > max) max = p
+    return {
+      durationSec: m.durationSec,
+      peaks: Array.from(m.peaks, (p) => p / max),
+      beatFrames: detectBeats(m.energy, fps, sensitivity),
+      energy: m.energy,
+      onset: m.onset
+    }
+  } catch {
+    return null
+  }
+}
+
 export async function analyzeAudioTrack(
   audioUrl: string,
   fps: number,
   bucketsPerSecond = 120,
   sensitivity = DEFAULT_BEAT_SENSITIVITY
 ): Promise<WaveformData> {
+  const outside = await measureOutside(audioUrl, fps, bucketsPerSecond, sensitivity)
+  if (outside) return outside
   const response = await fetch(audioUrl)
   if (!response.ok) throw new Error(`Could not read audio (HTTP ${response.status})`)
   const arrayBuffer = await response.arrayBuffer()
