@@ -7,6 +7,7 @@ import { pauseAllVideos } from '../renderer/videoPool'
 import { getTotalFrames, videoEndFrame } from './timeline'
 import { stripHighlights } from './textMarkup'
 import { YuvConverter } from './yuvConverter'
+import { planHolds } from '../../../shared/holds'
 import { prepareFramePort, sendFrameChunks } from './framePort'
 
 type ExportFrameChunk = { data?: Uint8Array; key?: string; repeat: number; drop?: string[] }
@@ -130,7 +131,7 @@ interface ExportTuning {
   cpuCanvas?: boolean
   /** Send frames with ipcRenderer.invoke instead of the frame port */
   invoke?: boolean
-  /** Encode held cards frame by frame, like before */
+  /** Encode every frame of a held picture */
   noHold?: boolean
   /** Frame batches allowed on their way to FFmpeg at once */
   inflight?: number
@@ -186,9 +187,6 @@ async function planRuns(keyAt: (f: number) => string | null, from: number, to: n
   }
   return runs
 }
-
-/** Share of the video that must be held cards (a second or longer each) before they are encoded once */
-const HOLD_SHARE = 0.2
 
 /** Encoder choice for an export: Archive quality always uses x264, the best-looking encoder */
 function encoderFor(settings: ExportSettings): 'auto' | 'software' {
@@ -276,7 +274,6 @@ export async function exportTimelineToMp4(
     return layerKey === null ? null : `${slideKey}|${capKey}|${layerKey}`
   }
   const runs = await planRuns(keyAt, from, to, signal)
-  const heldFrames = runs.reduce((n, r) => n + (r.length >= fps ? r.length : 0), 0)
 
   // MP4 frames are converted to YUV on the graphics chip: 2.7x less data to move to FFmpeg
   const yuv = settings.format === 'mp4' && !tuning().rgba ? YuvConverter.create(width, height) : null
@@ -288,7 +285,7 @@ export async function exportTimelineToMp4(
     preset: settings.preset,
     totalFrames: frameCount,
     audioLater: withAudio,
-    holdStills: settings.format === 'mp4' && !tuning().noHold && heldFrames >= frameCount * HOLD_SHARE,
+    holds: settings.format === 'mp4' && !tuning().noHold ? planHolds(runs.map((r) => r.length)) : undefined,
     suggestedName: options.suggestedName,
     format: settings.format,
     gifOptimize: settings.gifOptimize,
@@ -412,7 +409,7 @@ export async function exportTimelineToMp4(
         width,
         height,
         encoder: begun.encoder,
-        held: begun.held ? heldFrames : 0,
+        holds: begun.holds,
         input: begun.inputFormat,
         ...phases
       })
@@ -424,11 +421,11 @@ export async function exportTimelineToMp4(
       throw new ExportCancelledError()
     }
     await window.videoApi.cancelExport().catch(() => {})
-    if (!options.retrySoftware && /HW_ENCODER_FAILED|HELD_ENCODE_FAILED/.test(String(err instanceof Error ? err.message : err))) {
-      // The graphics card's encoder gave up part-way (or the held cards could not be joined).
+    if (!options.retrySoftware && /HW_ENCODER_FAILED|HOLDS_FAILED/.test(String(err instanceof Error ? err.message : err))) {
+      // The graphics card's encoder gave up part-way (or the held pictures did not work out).
       // Do the whole export again with the plain software encoder, to the same file, without asking
       // where to save again.
-      console.warn(`${/HELD_/.test(String(err)) ? 'Joining the held cards failed' : 'Hardware encoder failed'}, exporting again with x264:`, err)
+      console.warn(`${/HOLDS_/.test(String(err)) ? 'Encoding held pictures failed' : 'Hardware encoder failed'}, exporting again with x264:`, err)
       onProgress?.({ phase: 'rendering', percent: 0, detail: 'retrying with the software encoder' })
       return exportTimelineToMp4(slides, fps, { ...options, retrySoftware: true })
     }

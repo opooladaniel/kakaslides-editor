@@ -1,7 +1,8 @@
 /*
- * Exports of held cards: each card is encoded once (src/main/heldEncoder.ts), and the video must
+ * Exports of held pictures: each is encoded a few times instead of once per frame, with still pictures
+ * added in between (src/main/stillPictures.ts), and the video must
  * still have every frame, at a constant rate, with its sound. Also: the older way takes over when
- * the pieces cannot be joined, and Cancel leaves nothing behind.
+ * that does not work out, and Cancel leaves nothing behind.
  *
  *   electron scripts/e2e-held.cjs     (after `npx electron-vite build`)
  */
@@ -18,7 +19,7 @@ fs.rmSync(OUT, { recursive: true, force: true })
 fs.mkdirSync(OUT, { recursive: true })
 const EXPORT_PATH = path.join(OUT, 'held.mp4')
 process.env.KAKA_EXPORT_PATH = EXPORT_PATH
-process.env.KAKA_NO_HW_ENCODE = '1' // held cards are for the software encoder
+process.env.KAKA_NO_HW_ENCODE = '1' // so the older way below is the software encoder too
 process.env.KAKA_LIBRARY_DIR = path.join(os.tmpdir(), 'kakaslides-e2e-no-library')
 // A profile of its own: unsaved work left by another run would be offered at launch
 app.setPath('userData', path.join(OUT, 'profile'))
@@ -85,24 +86,23 @@ app.on('browser-window-created', (_e, win) => {
       const stats = () => logs.filter((l) => l.includes('[export-stats] {')).pop() || ''
       let notice = await win.webContents.executeJavaScript(RUN(false), true)
       check(/Exported/.test(notice), `exported: ${notice}`)
-      const held = Number((/"held":(\d+)/.exec(stats()) || [])[1])
-      check(held > 500, `the held cards were encoded once (${held} of ${FRAMES} frames are held)`)
+      check(/"holds":true/.test(stats()), 'the held pictures were not encoded frame by frame')
       const a = inspect(EXPORT_PATH)
       check(a.frames === FRAMES, `all ${FRAMES} frames (got ${a.frames})`)
       check(/Video: h264 \(High\).*1920x1080.*30 fps, 30 tbr/.test(a.info) && /Audio: aac.*48000 Hz/.test(a.info), 'H.264 1080p at a constant 30 fps, with AAC sound')
       check(a.hashes.every((h, i) => !i || Number(h[2]) === Number(a.hashes[i - 1][2]) + Number(h[3])), 'the frames are evenly spaced')
-      const same = (from, to) => a.hashes.slice(from, to).every((h) => h[5] === a.hashes[from][5])
-      check(same(0, 90) && same(215, 611) && same(611, 701), 'held frames are exactly alike')
+      const still = (from, to) => a.hashes.slice(from, to).every((h) => h[5] === a.hashes[from][5])
+      check(still(30, 90) && still(260, 380) && still(640, 701), 'a held picture settles and stays exactly the same')
       check(a.hashes[89][5] !== a.hashes[171][5] && new Set(a.hashes.slice(171, 211).map((h) => h[5])).size > 30, 'moving frames move')
       check(!ff('-v', 'warning', '-err_detect', 'explode', '-i', EXPORT_PATH, '-f', 'null', '-').stderr, 'the decoder has nothing to complain about')
       const seek = ff('-v', 'error', '-ss', '16', '-i', EXPORT_PATH, '-map', '0:v', '-frames:v', '1', '-f', 'framemd5', '-').stdout
       check(seek.includes(a.hashes[480][5]), 'seeking into the middle of a hold shows the card')
 
-      process.env.KAKA_TEST_BROKEN_HOLD = '1'
+      process.env.KAKA_TEST_BROKEN_HOLDS = '1'
       fs.renameSync(EXPORT_PATH, path.join(OUT, 'first.mp4'))
       notice = await win.webContents.executeJavaScript(RUN(false), true)
-      delete process.env.KAKA_TEST_BROKEN_HOLD
-      check(/Exported/.test(notice) && logs.some((l) => /Joining the held cards failed/.test(l)) && /"held":0/.test(stats()), 'when the pieces cannot be joined the export is done the older way')
+      delete process.env.KAKA_TEST_BROKEN_HOLDS
+      check(/Exported/.test(notice) && logs.some((l) => /Encoding held pictures failed/.test(l)) && /"holds":false/.test(stats()), 'when that does not work out the export is done the older way')
       const b = inspect(EXPORT_PATH)
       check(b.frames === FRAMES, `with the same ${FRAMES} frames (got ${b.frames})`)
       const psnr = Number((/average:([\d.]+)/.exec(ff('-i', EXPORT_PATH, '-i', path.join(OUT, 'first.mp4'), '-lavfi', 'psnr', '-f', 'null', '-').stderr) || [])[1])
@@ -116,7 +116,7 @@ app.on('browser-window-created', (_e, win) => {
     } catch (err) {
       check(false, `crashed: ${err && err.stack ? err.stack : err}`)
     }
-    console.log(failed ? '\nHELD CARDS E2E FAILED' : `\nHELD CARDS E2E PASSED - files in ${OUT}`)
+    console.log(failed ? '\nHELD PICTURES E2E FAILED' : `\nHELD PICTURES E2E PASSED - files in ${OUT}`)
     app.exit(failed ? 1 : 0)
   })
 })
