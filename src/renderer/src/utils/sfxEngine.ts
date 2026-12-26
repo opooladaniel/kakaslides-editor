@@ -321,6 +321,8 @@ export interface MixOptions {
   bgmFadeOut?: boolean
   /** Only mix timeline frames [from, to) */
   range?: { from: number; to: number }
+  /** A one-channel file exactly as loud as when the whole file is decoded, in a short range too (for measuring) */
+  trueLevel?: boolean
   /** Bring the finished mix to this loudness (LUFS) by turning all of it up or down. Exports only. */
   targetLufs?: number
   /** Voiceover track */
@@ -390,7 +392,7 @@ async function decodeOrThrow(ctx: BaseAudioContext, src: string, what: string): 
 }
 
 /** Ranges up to this long decode only the part they need (via FFmpeg); longer ones decode the whole file */
-const WINDOW_DECODE_MAX_SEC = 180
+export const WINDOW_DECODE_MAX_SEC = 180
 
 /**
  * Decodes `durSec` seconds of `src` from file time `startSec`, or returns null when the file
@@ -401,13 +403,14 @@ async function decodeWindow(
   src: string,
   startSec: number,
   durSec: number,
-  what: string
+  what: string,
+  trueLevel = false
 ): Promise<AudioBuffer | null> {
   const api = typeof window !== 'undefined' ? window.videoApi?.decodeAudioWindow : undefined
   if (!api || !src.startsWith('media:')) return null
   let bytes: Uint8Array
   try {
-    bytes = await api(src, startSec, durSec, ctx.sampleRate)
+    bytes = await api(src, startSec, durSec, ctx.sampleRate, trueLevel)
   } catch (err) {
     throw new Error(
       `Could not read the ${what} (${err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err)}). ` +
@@ -505,7 +508,7 @@ export async function renderMixedAudio(
       const start = Math.max(0, offsetSec - voice.offsetSec - 2)
       const end = offsetSec - voice.offsetSec + durationSec + 2
       if (end > 0) {
-        voiceBuf = await decodeWindow(offline, voice.src, start, end - start, 'voiceover')
+        voiceBuf = await decodeWindow(offline, voice.src, start, end - start, 'voiceover', opts.trueLevel)
         if (voiceBuf) voiceStart = start
       } else voiceBuf = offline.createBuffer(2, 1, sampleRate) // the voice starts after this range
 
@@ -556,7 +559,7 @@ export async function renderMixedAudio(
       const what = `music "${musicClipName(clip)}"`
       // A short range decodes only the part of the file this clip plays in it
       let bufStart = 0
-      let decoded: AudioBuffer | null = windowed ? await decodeWindow(offline, clip.src, win.fileAt, win.dur + 0.5, what) : null
+      let decoded: AudioBuffer | null = windowed ? await decodeWindow(offline, clip.src, win.fileAt, win.dur + 0.5, what, opts.trueLevel) : null
       if (decoded) bufStart = win.fileAt
       else {
         let p = whole.get(clip.src)
