@@ -199,8 +199,12 @@ function loadFontText(choice: FontChoice, weight: number, text: string): Promise
     .catch(() => loadedFontKeys.add(key))
 }
 
+/** Slides whose glyphs are all loaded. A slide is replaced, never changed, so the object is enough to know it. */
+const fontsLoadedFor = new WeakSet<Slide>()
+
 async function ensureFonts(slide: Slide): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return
+  if (fontsLoadedFor.has(slide)) return
   const jobs: Promise<unknown>[] = []
 
   const want = (spec: FontSpec, weight: number, text: string) => {
@@ -247,6 +251,7 @@ async function ensureFonts(slide: Slide): Promise<void> {
   // The corner subtext is drawn in the title font (at its lighter weight)
   if (slide.subtext) want(main, main.subWeight, slide.subtext)
   if (jobs.length) await Promise.all(jobs)
+  fontsLoadedFor.add(slide)
 }
 
 /* ------------------------------------------------------------------ */

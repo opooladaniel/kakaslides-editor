@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { isFullFrameFx } from '../renderer/motionFx'
 import { useEditorStore, getSlideAtFrame } from '../store/useEditorStore'
 import { layerBox, LayerBox, mediaSourcesKey, preloadLayerAssets, preloadSlideAssets, preloadSlideFonts, renderFrame } from '../renderer/renderSlide'
@@ -40,7 +40,7 @@ export function PreviewCanvas(): JSX.Element {
 
   // Warm images/videos only when the set of files changes (not on every keystroke, which used to
   // re-fetch big slideshows over and over), and fonts whenever the text changes.
-  const mediaKey = mediaSourcesKey(slides)
+  const mediaKey = useMemo(() => mediaSourcesKey(slides), [slides])
   const slidesRef = useRef(slides)
   slidesRef.current = slides
   useEffect(() => {
@@ -55,7 +55,7 @@ export function PreviewCanvas(): JSX.Element {
   }, [isPlaying])
 
   // Layer fonts / images: re-render once they arrive (handles need the image's real size)
-  const layerAssetKey = layers.map((l) => (l.kind === 'image' ? l.src : `${l.font}:${l.text}`)).join('\n')
+  const layerAssetKey = useMemo(() => layers.map((l) => (l.kind === 'image' ? l.src : `${l.font}:${l.text}`)).join('\n'), [layers])
   useEffect(() => {
     let alive = true
     void preloadLayerAssets(useEditorStore.getState().layers).then(() => alive && setAssetTick((n) => n + 1))
