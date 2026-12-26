@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { memo, useMemo, useRef } from 'react'
 import { MOTION_PRESETS } from '../types/layer'
 import { useEditorStore } from '../store/useEditorStore'
 import { OverlayLayer, packLayerRows } from '../types/layer'
@@ -14,12 +14,11 @@ let dragSeq = 0
  * Timeline lane for text / image layers (above the slides). Layers that overlap in time get their
  * own rows. Drag a clip to move it, its edges to trim it; keyframes show as diamonds.
  */
-export function LayerLane({ ppf, frameFromClientX }: { ppf: number; frameFromClientX: (x: number) => number }): JSX.Element | null {
+export const LayerLane = memo(function LayerLane({ ppf, frameFromClientX }: { ppf: number; frameFromClientX: (x: number) => number }): JSX.Element | null {
   const layers = useEditorStore((s) => s.layers)
   const slides = useEditorStore((s) => s.slides)
   const markers = useEditorStore((s) => s.markers)
   const selectedLayerId = useEditorStore((s) => s.selectedLayerId)
-  const currentFrame = useEditorStore((s) => s.currentFrame)
   const rows = useMemo(() => packLayerRows(layers), [layers])
   const moved = useRef(false)
 
@@ -28,7 +27,7 @@ export function LayerLane({ ppf, frameFromClientX }: { ppf: number; frameFromCli
 
   /** Slide cuts, markers and the playhead: what clip edges stick to */
   const snapTargets = (): number[] => {
-    const out = [currentFrame]
+    const out = [useEditorStore.getState().currentFrame]
     let c = 0
     for (const s of slides) {
       out.push(c)
@@ -162,33 +161,38 @@ export function LayerLane({ ppf, frameFromClientX }: { ppf: number; frameFromCli
             {/* trim edges */}
             <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: EDGE_PX, cursor: 'ew-resize' }} />
             <span style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: EDGE_PX, cursor: 'ew-resize' }} />
-            {layer.keyframes?.map((k) => (
-              <span
-                key={k.frame}
-                data-keyframe={k.frame}
-                onPointerDown={(e) => {
-                  e.stopPropagation()
-                  const s = useEditorStore.getState()
-                  s.selectLayer(layer.id)
-                  s.setCurrentFrame(layer.start + k.frame)
-                }}
-                title={`Keyframe at frame ${layer.start + k.frame + 1}. Click to go there.`}
-                style={{
-                  position: 'absolute',
-                  left: k.frame * ppf - 4,
-                  top: (ROW_H - 3) / 2 - 5,
-                  width: 8,
-                  height: 8,
-                  transform: 'rotate(45deg)',
-                  background: layer.start + k.frame === currentFrame ? 'var(--now)' : '#d8d8d8',
-                  border: '1px solid rgba(0,0,0,0.55)',
-                  cursor: 'pointer'
-                }}
-              />
-            ))}
+            {layer.keyframes?.map((k) => <KeyframeDot key={k.frame} layerId={layer.id} layerStart={layer.start} frame={k.frame} ppf={ppf} />)}
           </div>
         )
       })}
     </div>
+  )
+})
+
+/** A keyframe on a layer's clip, lit while the playhead is on it */
+function KeyframeDot({ layerId, layerStart, frame, ppf }: { layerId: string; layerStart: number; frame: number; ppf: number }): JSX.Element {
+  const here = useEditorStore((s) => s.currentFrame === layerStart + frame)
+  return (
+    <span
+      data-keyframe={frame}
+      onPointerDown={(e) => {
+        e.stopPropagation()
+        const s = useEditorStore.getState()
+        s.selectLayer(layerId)
+        s.setCurrentFrame(layerStart + frame)
+      }}
+      title={`Keyframe at frame ${layerStart + frame + 1}. Click to go there.`}
+      style={{
+        position: 'absolute',
+        left: frame * ppf - 4,
+        top: (ROW_H - 3) / 2 - 5,
+        width: 8,
+        height: 8,
+        transform: 'rotate(45deg)',
+        background: here ? 'var(--now)' : '#d8d8d8',
+        border: '1px solid rgba(0,0,0,0.55)',
+        cursor: 'pointer'
+      }}
+    />
   )
 }

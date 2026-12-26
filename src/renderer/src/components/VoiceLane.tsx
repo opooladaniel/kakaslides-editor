@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { VoiceAnalysis } from '../utils/speech'
 import { CaptionCue } from '../utils/captions'
 
@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** Voiceover waveform (green, speech regions shaded) plus a lane of caption blocks. */
-export function VoiceLane({ analysis, captions, viewFrames, fps, widthPx, offsetSec, onSeekSec }: Props): JSX.Element {
+export const VoiceLane = memo(function VoiceLane({ analysis, captions, viewFrames, fps, widthPx, offsetSec, onSeekSec }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const viewSec = viewFrames / fps
   const pxPerSec = widthPx / Math.max(1e-6, viewSec)
@@ -106,4 +106,4 @@ export function VoiceLane({ analysis, captions, viewFrames, fps, widthPx, offset
       )}
     </div>
   )
-}
+})
