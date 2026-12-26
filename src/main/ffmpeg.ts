@@ -4,8 +4,8 @@ import fs from 'fs/promises'
 import path from 'path'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
-import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
 import { VoiceMeter } from './voiceMeter'
+import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
 /*
