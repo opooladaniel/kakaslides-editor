@@ -2,6 +2,7 @@ import { app, ipcMain, WebContents } from 'electron'
 import fs from 'fs/promises'
 import path from 'path'
 import { takeAudioUpload } from './ffmpeg'
+import { resumingFetch } from './resumingFetch'
 
 /*
  * Local speech-to-text with Whisper (transformers.js + onnxruntime-node), entirely on this
@@ -78,6 +79,8 @@ async function loadPipeline(size: WhisperSize, owner: WebContents) {
       const { pipeline, env } = mod
       env.cacheDir = path.join(app.getPath('userData'), 'whisper-models')
       env.allowLocalModels = false
+      // A dropped connection continues where it stopped; the models are tens to hundreds of megabytes
+      env.fetch = resumingFetch(fetch, { stopped: () => job?.cancelled === true })
       const files = new Map<string, { loaded: number; total: number }>()
       return pipeline('automatic-speech-recognition', id, {
         dtype: 'q8',
