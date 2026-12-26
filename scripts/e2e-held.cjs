@@ -20,6 +20,8 @@ const EXPORT_PATH = path.join(OUT, 'held.mp4')
 process.env.KAKA_EXPORT_PATH = EXPORT_PATH
 process.env.KAKA_NO_HW_ENCODE = '1' // held cards are for the software encoder
 process.env.KAKA_LIBRARY_DIR = path.join(os.tmpdir(), 'kakaslides-e2e-no-library')
+// A profile of its own: unsaved work left by another run would be offered at launch
+app.setPath('userData', path.join(OUT, 'profile'))
 require(path.join(ROOT, 'out/main/index.js'))
 const ffmpeg = require('ffmpeg-static')
 const ff = (...args) => spawnSync(ffmpeg, ['-hide_banner', ...args], { encoding: 'utf8', maxBuffer: 1e9 })
@@ -42,7 +44,7 @@ const FRAMES = 701
 const RUN = (cancel) => `(async () => {
   const { useEditorStore } = window.__kaka
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-  const old = document.querySelector('#root [role=status] button, [data-testid=modal-close]')
+  const old = document.querySelector('[data-testid=modal-close]')
   if (old) old.click()
   useEditorStore.setState({ fps: 30, aspect: '16:9' })
   useEditorStore.getState().setSlides(${cancel ? `Array.from({ length: 60 }, (_, i) => ({ id: 'x' + i, preset: 'black', durationFrames: 60, text: 'Card ' + i, ...(i % 2 ? { camera: 'zoom-in' } : {}) }))` : SLIDES}, { resetHistory: true })
