@@ -4,6 +4,7 @@ import { levelTo } from './loudness'
 import { CaptionRenderInput, captionStateKey, findBrokenImages, frameCacheKey, renderFrame } from '../renderer/renderSlide'
 import { layersStateKey, OverlayLayer } from '../types/layer'
 import { pauseAllVideos } from '../renderer/videoPool'
+import { clipStats, closeClips } from '../renderer/clipReader'
 import { getTotalFrames, videoEndFrame } from './timeline'
 import { stripHighlights } from './textMarkup'
 import { YuvConverter } from './yuvConverter'
@@ -325,6 +326,7 @@ export async function exportTimelineToMp4(
       return layerKey === null ? null : `${slideKey}|${capKey}|${layerKey}`
     }
 
+    Object.assign(clipStats, { read: 0, seeks: 0 })
     Object.assign(stats, { render: 0, read: 0, wait: 0, post: 0, frames: 0, reused: 0 })
     const tStart = performance.now()
     while (frame < to) {
@@ -383,6 +385,7 @@ export async function exportTimelineToMp4(
       '[export-stats]',
       JSON.stringify({
         ...stats,
+        clip: clipStats,
         loop: Math.round(tFinish - tStart),
         finish: Math.round(performance.now() - tFinish),
         frameCount,
@@ -411,6 +414,7 @@ export async function exportTimelineToMp4(
   } finally {
     signal?.removeEventListener('abort', onAbort)
     yuvOut?.dispose()
+    closeClips()
     pauseAllVideos('export')
   }
 }

@@ -56,6 +56,11 @@ contextBridge.exposeInMainWorld('videoApi', {
   /** Loudness (20 ms windows) and waveform peaks of a whole recording, without unpacking it in the window */
   measureVoice: (src: string, peaksPerSecond: number): Promise<{ durationSec: number; rms: Float32Array; peaks: Float32Array }> =>
     ipcRenderer.invoke('audio:measureVoice', { src, peaksPerSecond }),
+  /** The pictures of a clip at startSec, startSec + 1/fps… in order; null when it is not a plain clip */
+  openClip: (src: string, startSec: number, fps: number): Promise<{ id: number; width: number; height: number; matrix: string | null } | null> =>
+    ipcRenderer.invoke('clip:open', { src, startSec, fps }),
+  nextClipFrame: (id: number): Promise<Uint8Array | null> => ipcRenderer.invoke('clip:next', id),
+  closeClip: (id: number): void => ipcRenderer.send('clip:close', id),
   sendFrames: (chunks: ExportFrameChunk[]): Promise<{ written: number; missing?: string }> =>
     ipcRenderer.invoke('video:frames', chunks),
   finishExport: (audioId?: string): Promise<string> => ipcRenderer.invoke('video:finish', audioId),

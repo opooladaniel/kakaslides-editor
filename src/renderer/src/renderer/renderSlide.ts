@@ -32,6 +32,7 @@ import {
   syncVideoLive,
   warmVideo
 } from './videoPool'
+import { clipFrame } from './clipReader'
 
 /*
  * Frame-based renderer.
@@ -366,15 +367,19 @@ export async function findBrokenImages(slides: Slide[], extra: string[] = []): P
 /* Background layers                                                    */
 /* ------------------------------------------------------------------ */
 
-type Media = HTMLImageElement | HTMLVideoElement
+type Media = HTMLImageElement | HTMLVideoElement | VideoFrame
+
+const isVideoFrame = (m: Media): m is VideoFrame => typeof VideoFrame !== 'undefined' && m instanceof VideoFrame
 
 function mediaSize(m: Media): { w: number; h: number } {
+  if (isVideoFrame(m)) return { w: m.displayWidth, h: m.displayHeight }
   if (m instanceof HTMLVideoElement) return { w: m.videoWidth, h: m.videoHeight }
   return { w: m.naturalWidth, h: m.naturalHeight }
 }
 
 function mediaDrawable(m: Media | null): m is Media {
   if (!m) return false
+  if (isVideoFrame(m)) return m.displayWidth > 0
   if (m instanceof HTMLVideoElement) return m.readyState >= 2 && m.videoWidth > 0
   return m.complete && m.naturalWidth > 0
 }
@@ -2007,7 +2012,12 @@ async function resolveMedia(part: Part, fps: number, mode: RenderMode, pool: Vid
   if (hasBackground(s)) {
     if (isVideoSrc(s.bgImageSrc)) {
       const t = videoTimeFor(part, fps)
-      bg = mode === 'live' ? syncVideoLive(s.bgImageSrc, t) : await seekVideoExact(s.bgImageSrc, t, pool)
+      bg =
+        mode === 'live'
+          ? syncVideoLive(s.bgImageSrc, t)
+          : pool === 'export'
+            ? await clipFrame(s.bgImageSrc, s.id, t, fps)
+            : await seekVideoExact(s.bgImageSrc, t, pool)
     } else bg = await loadStill(s.bgImageSrc)
   }
   const overlay = s.overlaySrc && !isVideoSrc(s.overlaySrc) ? await loadStill(s.overlaySrc) : null

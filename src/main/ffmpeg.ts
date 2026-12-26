@@ -5,6 +5,7 @@ import path from 'path'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
+import { registerVideoFrameHandlers } from './videoFrames'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
@@ -331,6 +332,8 @@ export function registerFfmpegHandlers(): void {
       /* no FFmpeg: the export will report it */
     }
   }, 3000)
+
+  registerVideoFrameHandlers(ffmpegBinary, decodablePath)
 
   ipcMain.handle('video:begin', async (event, payload: ExportBeginRequest) => {
     const win = BrowserWindow.fromWebContents(event.sender)

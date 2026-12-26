@@ -72,12 +72,18 @@ async function ensureMetadata(v: HTMLVideoElement): Promise<void> {
 }
 
 /** Wraps a time into the clip so slides longer than the clip loop it. */
-function clipTime(v: HTMLVideoElement, t: number): number {
+function timeIn(v: HTMLVideoElement, t: number): number {
   const d = v.duration
   if (!Number.isFinite(d) || d <= 0) return Math.max(0, t)
   const frameGuard = 0.001
   if (t < d - frameGuard) return Math.max(0, t)
   return Math.max(0, t % d)
+}
+
+/** Where in the clip time `t` falls for an export, or null while the clip has not been opened */
+export function clipTime(src: string, t: number): number | null {
+  const v = pool.get(keyOf(src, 'export'))
+  return v && !v.error && v.readyState >= 1 ? timeIn(v, t) : null
 }
 
 export function isVideoFailed(src: string): boolean {
@@ -120,7 +126,7 @@ export function seekVideoExact(
         return null
       }
       if (!v.paused) v.pause()
-      const target = clipTime(v, t)
+      const target = timeIn(v, t)
       if (Math.abs(v.currentTime - target) < 0.0005 && v.readyState >= 2) return v
       const seeked = waitFor(v, 'seeked', 8000)
       v.currentTime = target
@@ -143,7 +149,7 @@ export function syncVideoLive(src: string, t: number): HTMLVideoElement | null {
   const v = getVideo(src, 'preview')
   if (v.error) return null
   if (v.readyState < 1) return v
-  const target = clipTime(v, t)
+  const target = timeIn(v, t)
   if (v.paused) {
     if (Math.abs(v.currentTime - target) > 0.05) v.currentTime = target
     v.play().catch(() => {})
