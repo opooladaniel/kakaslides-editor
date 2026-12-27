@@ -95,3 +95,6 @@ the matching kit for sessions with real people (tasks, what to watch for, a shor
 
 Automated tests keep running when their window is covered by other windows, and `KAKA_TEST_QUIET=1`
 keeps test windows off-screen (see `scripts/lib/test-env.cjs`).
+
+`KAKA_NO_HW_ENCODE=1` skips the search for a graphics-card encoder, so every export uses the software
+encoder (x264). Set it to compare the two encoders, or on a computer where the search itself misbehaves.
