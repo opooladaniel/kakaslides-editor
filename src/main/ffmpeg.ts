@@ -2,10 +2,10 @@ import { ipcMain, dialog, BrowserWindow, WebContents, powerSaveBlocker } from 'e
 import { spawn, ChildProcessWithoutNullStreams } from 'child_process'
 import fs from 'fs/promises'
 import path from 'path'
+import { registerVideoFrameHandlers } from './videoFrames'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
-import { registerVideoFrameHandlers } from './videoFrames'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
