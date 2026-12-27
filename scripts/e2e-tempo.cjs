@@ -27,10 +27,7 @@ const check = (ok, msg) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`)
   if (!ok) failed = true
 }
-let started = false
 app.on('browser-window-created', (_e, win) => {
-  if (started) return
-  started = true
   onConsole(win.webContents, (level, message) => {
     if (level >= 3) console.log('      [renderer error]', message.slice(0, 400))
   })
@@ -77,7 +74,6 @@ app.on('browser-window-created', (_e, win) => {
         await new Promise((r) => setTimeout(r, 400))`)
       t = await tempos()
       check(of('b') === 140 && Math.abs(of('a1') - 120) < 1.5 && Math.abs(t.project - 120) < 1.5, `typing a tempo changes only that song (${of('b')}); the first stays ${of('a1')}`)
-      // The grid lines of the two songs are spaced differently on the timeline
       await js(`document.querySelector('[data-testid=bpm-align]').click(); await new Promise((r) => setTimeout(r, 300))`)
       const off = await js(`const st = window.__kaka.useEditorStore.getState(); return st.musicClips.find((c) => c.id === 'b').bpmOffsetSec`)
       check(Math.abs(off - (400 - 300) / 30) < 0.02, `"Put a beat on the playhead" moves that song's grid (a beat at ${off.toFixed(2)} s of the song)`)

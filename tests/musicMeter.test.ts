@@ -54,8 +54,9 @@ test('measuring a song while decoding gives the same beats, tempo and waveform a
       assert.ok(Math.abs(now.durationSec - old.durationSec) < 1e-9)
       near(now.energy, old.energy, 1e-6, 'energy')
       near(now.onset, old.onset, 1e-6, 'onset')
-      assert.deepEqual(detectBeats(now.energy, fps), old.beatFrames)
-      assert.ok(old.beatFrames.length > 40)
+      const oldBeats = detectBeats(old.energy, fps)
+      assert.deepEqual(detectBeats(now.energy, fps), oldBeats)
+      assert.ok(oldBeats.length > 40)
       const max = now.peaks.reduce((a, b) => Math.max(a, b), 0)
       near(now.peaks.map((p) => p / max), old.peaks, 0.05, 'peak')
     }

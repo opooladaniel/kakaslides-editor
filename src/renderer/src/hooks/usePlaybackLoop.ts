@@ -58,7 +58,6 @@ export function usePlaybackLoop(voiceRef?: React.RefObject<HTMLAudioElement | nu
     const hasVoice = Boolean(voice && voice.getAttribute('src')) && !reverse && rate <= 4
     if (voice) {
       voice.playbackRate = hasVoice ? Math.max(1, rate) : 1
-      ;(voice as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true
       if (reverse || rate > 4) voice.pause()
     }
     if (!hasAudio) pauseMusic()

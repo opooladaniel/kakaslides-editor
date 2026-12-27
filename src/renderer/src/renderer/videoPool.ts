@@ -14,7 +14,6 @@
 export type VideoPoolName = 'preview' | 'export'
 
 const pool = new Map<string, HTMLVideoElement>()
-const failed = new Set<string>()
 const keyOf = (src: string, name: VideoPoolName) => `${name}\u0000${src}`
 
 function getVideo(src: string, name: VideoPoolName = 'preview'): HTMLVideoElement {
@@ -25,7 +24,6 @@ function getVideo(src: string, name: VideoPoolName = 'preview'): HTMLVideoElemen
     v.removeAttribute('src')
     v.load()
     pool.delete(key)
-    failed.delete(src)
     v = undefined
   }
   if (!v) {
@@ -34,7 +32,6 @@ function getVideo(src: string, name: VideoPoolName = 'preview'): HTMLVideoElemen
     v.muted = true
     v.playsInline = true
     v.preload = 'auto'
-    v.addEventListener('error', () => failed.add(src))
     v.src = src
     pool.set(key, v)
   }
@@ -75,8 +72,6 @@ async function ensureMetadata(v: HTMLVideoElement): Promise<void> {
 function timeIn(v: HTMLVideoElement, t: number): number {
   const d = v.duration
   if (!Number.isFinite(d) || d <= 0) return Math.max(0, t)
-  const frameGuard = 0.001
-  if (t < d - frameGuard) return Math.max(0, t)
   return Math.max(0, t % d)
 }
 
@@ -86,10 +81,6 @@ export function clipTime(src: string, t: number): number | null {
   return v && !v.error && v.readyState >= 1 ? timeIn(v, t) : null
 }
 
-export function isVideoFailed(src: string): boolean {
-  return failed.has(src)
-}
-
 /** Checks that a video can be opened. Resolves to false on failure. */
 export async function probeVideo(src: string, name: VideoPoolName = 'export'): Promise<boolean> {
   const v = getVideo(src, name)
@@ -97,7 +88,6 @@ export async function probeVideo(src: string, name: VideoPoolName = 'export'): P
     await ensureMetadata(v)
     return true
   } catch {
-    failed.add(src)
     return false
   }
 }

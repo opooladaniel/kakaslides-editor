@@ -76,7 +76,6 @@ interface Window {
     logError?: (payload: { kind?: string; message: string; stack?: string; where?: string }) => void
     reload?: () => void
     showLog?: () => Promise<string>
-    logSummary?: () => Promise<{ path: string; count: number; last: { time: string; kind: string; message: string } | null }>
   }
   projectApi: {
     saveProject: (data: unknown, existingPath?: string | null) => Promise<string | null>

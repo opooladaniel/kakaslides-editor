@@ -42,7 +42,7 @@ const SCENARIO = `(async () => {
     { id: 'b', preset: 'black', durationFrames: 50, text: 'still works', animation: 'punch', camera: 'zoom-out' }
   ], { resetHistory: true })
   await wait(300)
-  const out = { details: [] }
+  const out = {}
   for (let i = 0; i < 10 && !document.querySelector('[data-testid=queue-add]'); i++) {
     document.querySelector('[data-testid=export-menu]').click()
     await wait(250)
@@ -53,8 +53,6 @@ const SCENARIO = `(async () => {
   ;[...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('Choose file')).click()
   for (let i = 0; i < 1200; i++) {
     await wait(100)
-    const d = document.querySelector('[title*=retrying]')
-    if (d) out.details.push(d.title)
     const n = document.querySelector('[role=status],[role=alert]')
     if (n && /Exported|failed|cancelled/i.test(n.textContent)) { out.notice = n.textContent.replace('✕', '').trim(); break }
   }

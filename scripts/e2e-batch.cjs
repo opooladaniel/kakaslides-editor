@@ -204,7 +204,6 @@ app.on('browser-window-created', (_e, win) => {
       fs.rmSync(eachDir, { recursive: true, force: true })
       const pngRes = await js(`(async () => {
         const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-        const btn = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(t))
         document.querySelector('[data-testid=export-menu]').click(); await wait(150)
         document.querySelector('[data-testid=png-each]').click()
         for (let i = 0; i < 300; i++) { await wait(100); const n = document.querySelector('[role=status],[role=alert]'); if (n && /Saved|failed/i.test(n.textContent)) return n.textContent.trim() }
@@ -329,7 +328,6 @@ app.on('browser-window-created', (_e, win) => {
       await sleep(150)
       const moved = await js(`[${L}.x, ${L}.y]`)
       check(Math.abs(moved[0] - (x0 - 120 / cv[2])) < 0.01 && Math.abs(moved[1] - (0.82 - 80 / cv[3])) < 0.01, `dragging the box on the preview moves the layer (${moved.map((v) => v.toFixed(3))})`)
-      const before = await js(`${S}.past.length`)
       await js(`${S}.undo(); true`)
       check((await js(`${L}.x`)) === x0, 'the whole drag undoes in one step')
       await js(`${S}.redo(); true`)

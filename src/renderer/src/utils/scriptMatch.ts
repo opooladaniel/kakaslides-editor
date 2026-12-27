@@ -168,7 +168,6 @@ function align(a: string[], b: string[]): Op[] | null {
       j--
     } else if (op === 1) i--
     else j--
-    if (i < 0 || j < 0) return null
   }
   return ops.reverse()
 }

@@ -60,7 +60,6 @@ function BrandPreview({ brand, logoSize }: { brand: BrandKit; logoSize: { width:
       })
     }, 40)
     return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
   return (
     <div style={styles.previewWrap}>

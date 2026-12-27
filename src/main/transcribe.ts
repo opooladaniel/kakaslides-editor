@@ -30,7 +30,6 @@ interface Job {
 }
 
 let job: Job | null = null
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const pipelines = new Map<string, Promise<any>>()
 
 export interface TranscribedWord {
@@ -88,7 +87,6 @@ async function loadPipeline(size: WhisperSize, owner: WebContents) {
       const files = new Map<string, { loaded: number; total: number }>()
       return pipeline('automatic-speech-recognition', id, {
         dtype: 'q8',
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         progress_callback: (e: any) => {
           if (e?.status === 'progress' && e.file) {
             files.set(e.file, { loaded: e.loaded ?? 0, total: e.total ?? 0 })

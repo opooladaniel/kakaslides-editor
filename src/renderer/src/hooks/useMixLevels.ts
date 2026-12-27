@@ -50,7 +50,6 @@ export function useMixLevels(active: boolean): MixCheck {
     return () => {
       alive = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, has, key])
 
   if (!active || !has) return { state: 'none', levels: null, gapDb: null, suggested: null }

@@ -407,7 +407,6 @@ export function App(): JSX.Element {
     } catch {
       /* corrupt autosave: ignore */
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
@@ -603,7 +602,6 @@ export function App(): JSX.Element {
     setCollected(null)
     // Only say it was saved when it was: a failed save has put its own reason on screen
     void save(false, true).then((ok) => ok && setNotice({ kind: 'info', text: collected }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collected])
 
   // Projects opened from outside (command line, "Open with", a second launch)
@@ -683,7 +681,6 @@ export function App(): JSX.Element {
       if (!u?.newer || !u.latest || useSettingsStore.getState().values['updateSeen'] === u.latest) return
       setUpdateOffer({ latest: u.latest, current: u.current, notes: u.notes, url: u.url })
     })().catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsLoaded])
   // Said once the start screen is out of the way (and not over another message)
   const [updateOffer, setUpdateOffer] = useState<{ latest: string; current: string; notes?: string; url?: string } | null>(null)
@@ -1798,7 +1795,6 @@ export function App(): JSX.Element {
                     className="menu-item"
                     style={styles.flyoutRow}
                     onClick={() => {
-                      setMenu(null)
                       handleTemplate(t.id)
                     }}
                   >
@@ -2049,7 +2045,6 @@ const styles: Record<string, React.CSSProperties> = {
     right: 0,
     top: 'calc(100% + 6px)',
     zIndex: 40,
-    width: 250,
     display: 'flex',
     flexDirection: 'column',
     gap: 10,
@@ -2108,19 +2103,6 @@ const styles: Record<string, React.CSSProperties> = {
   flyoutGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 },
   flyoutItem: { textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 'var(--radius)', background: 'transparent', color: 'var(--text)', fontSize: 12.5, cursor: 'pointer' },
   flyoutRow: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1, textAlign: 'left', padding: '7px 8px', border: 'none', borderRadius: 'var(--radius)', background: 'transparent', color: 'var(--text)', fontSize: 13, cursor: 'pointer' },
-  addSwatch: {
-    width: 34,
-    height: 20,
-    flex: 'none',
-    borderRadius: 2,
-    boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontFamily: 'var(--mincho)',
-    fontWeight: 700,
-    fontSize: 12
-  },
   addIcon: { width: 34, height: 20, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-2)' },
   addText: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 },
   notice: {
@@ -2158,7 +2140,6 @@ const styles: Record<string, React.CSSProperties> = {
   },
   drawer: {
     position: 'relative',
-    width: 288,
     flex: 'none',
     flexDirection: 'column',
     minHeight: 0,
@@ -2185,7 +2166,6 @@ const styles: Record<string, React.CSSProperties> = {
     position: 'relative'
   },
   inspector: {
-    width: 316,
     flex: 'none',
     display: 'flex',
     flexDirection: 'column',

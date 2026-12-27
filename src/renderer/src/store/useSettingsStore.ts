@@ -35,9 +35,3 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     void window.appApi.setSetting?.(key, value)?.catch(() => {})
   }
 }))
-
-/** A remembered value, or the fallback when it is missing or fails the check */
-export function readSetting<T>(values: Record<string, unknown>, key: string, check: (v: unknown) => v is T, fallback: T): T {
-  const v = values[key]
-  return check(v) ? v : fallback
-}

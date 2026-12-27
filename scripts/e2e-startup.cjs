@@ -44,10 +44,7 @@ const check = (ok, msg) => {
   if (!ok) failed = true
 }
 
-let started = false
 app.on('browser-window-created', (_e, win) => {
-  if (started) return
-  started = true
   onConsole(win.webContents, (level, message) => {
     if (level >= 3) console.log('      [renderer error]', message.slice(0, 400))
   })

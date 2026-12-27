@@ -102,7 +102,6 @@ jobs:
       - name: End-to-end suites (the editor driven through its real screen)
         shell: pwsh
         run: |
-          npx electron-vite build | Out-Null
           $failed = @()
           # "listen" is left out: it records what the speakers play, and these computers have none
           foreach ($s in 'export', 'held', 'startup', 'files', 'exportui', 'captions', 'narration', 'hwfallback', 'transparent', 'cards', 'batch', 'queue', 'panels', 'extras', 'crashlog', 'music', 'brand', 'tempo') {

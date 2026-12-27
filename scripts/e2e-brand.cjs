@@ -159,7 +159,6 @@ const STEP_MAKE = step(`
   need('[data-testid=save-look]', sec).click()
   await nameIt(sec, 'Bravo look')
   out.lookSaved = plain(lib().looks)
-  out.lookNotice = notice()
 
   at = 'apply the look to another slide'
   st().selectSlide('c')
@@ -243,7 +242,6 @@ const STEP_MAKE = step(`
   need('[data-testid=brand-add-logo]', panel).click()
   await until(() => st().layers.length === 1, 'the logo layer')
   out.logo1 = plain(st().layers[0])
-  out.logoNotice = notice()
   out.logoUndoSteps = st().past.length - past4
   out.logoWholeVideo = st().layers[0].start === 0 && st().layers[0].duration === total()
   out.inspectorStillOnSlide = st().selectedLayerId === null
@@ -414,7 +412,6 @@ const STEP_DAMAGED = step(`
   const out = {}
   await until(() => useLibraryStore.getState().loaded, 'the library to load')
   out.empty = lib().templates.length === 0 && lib().looks.length === 0
-  out.startupNotice = notice()
   await openBrand()
   out.inPanel = need('[data-testid=library-problem]').textContent
   st().selectSlide(st().slides[0].id)

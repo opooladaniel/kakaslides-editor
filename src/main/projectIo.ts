@@ -442,7 +442,6 @@ export function registerProjectHandlers(): void {
       const payload: ProjectFileData = {
         ...data,
         version: PROJECT_VERSION,
-        ...(data.audioPath ? { audioPath: portablePath(data.audioPath, projectDir) } : {}),
         ...(data.musicClips !== undefined ? { musicClips: musicClipsForDisk(data.musicClips, projectDir) as unknown[] } : {}),
         voicePath: typeof data.voicePath === 'string' && data.voicePath ? portablePath(data.voicePath, projectDir) : null,
         slides: slidesForDisk(data.slides, projectDir),

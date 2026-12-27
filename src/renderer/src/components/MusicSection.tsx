@@ -251,7 +251,6 @@ function MatchToVoice(): JSX.Element | null {
       setApplied(mix.suggested)
     } else setFailed(true)
     setAsked(false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked, mix.state])
   if (!hasVoice) return null
   return (

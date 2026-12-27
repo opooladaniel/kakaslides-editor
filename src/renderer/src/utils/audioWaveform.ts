@@ -1,8 +1,6 @@
 export interface WaveformData {
   durationSec: number
   peaks: number[]
-  /** Beats found at the default sensitivity, in music-file frames */
-  beatFrames: number[]
   /** Loudness per video frame (for re-detecting beats at another sensitivity) */
   energy: Float32Array
   /** Onset strength at ONSET_RATE per second (for tempo estimation) */
@@ -20,7 +18,7 @@ const MIN_OUTSIDE_SEC = 10
  * Has FFmpeg read the song and measure it as it goes. Decoding an hour of music in this window takes
  * over a gigabyte and stops it for a second. Null when that is not possible (then it is decoded here).
  */
-async function measureOutside(url: string, fps: number, peaksPerSecond: number, sensitivity: number): Promise<WaveformData | null> {
+async function measureOutside(url: string, fps: number, peaksPerSecond: number): Promise<WaveformData | null> {
   const measure = typeof window !== 'undefined' ? window.videoApi?.measureMusic : undefined
   if (!measure || !url.startsWith('media:')) return null
   try {
@@ -31,7 +29,6 @@ async function measureOutside(url: string, fps: number, peaksPerSecond: number, 
     return {
       durationSec: m.durationSec,
       peaks: Array.from(m.peaks, (p) => p / max),
-      beatFrames: detectBeats(m.energy, fps, sensitivity),
       energy: m.energy,
       onset: m.onset
     }
@@ -43,10 +40,9 @@ async function measureOutside(url: string, fps: number, peaksPerSecond: number, 
 export async function analyzeAudioTrack(
   audioUrl: string,
   fps: number,
-  bucketsPerSecond = 120,
-  sensitivity = DEFAULT_BEAT_SENSITIVITY
+  bucketsPerSecond = 120
 ): Promise<WaveformData> {
-  const outside = await measureOutside(audioUrl, fps, bucketsPerSecond, sensitivity)
+  const outside = await measureOutside(audioUrl, fps, bucketsPerSecond)
   if (outside) return outside
   const response = await fetch(audioUrl)
   if (!response.ok) throw new Error(`Could not read audio (HTTP ${response.status})`)
@@ -99,7 +95,6 @@ export async function analyzeAudioTrack(
   // integer), otherwise beat markers drift later and later through a long track.
   const totalAudioFrames = Math.floor((length * fps) / sampleRate)
   const energy = new Float32Array(totalAudioFrames)
-  let maxEnergy = 1e-6
 
   for (let f = 0; f < totalAudioFrames; f++) {
     const start = Math.floor((f * sampleRate) / fps)
@@ -110,7 +105,6 @@ export async function analyzeAudioTrack(
       sumSq += s * s
     }
     energy[f] = Math.sqrt(sumSq / (end - start))
-    if (energy[f] > maxEnergy) maxEnergy = energy[f]
   }
 
   // 3. Onset envelope at a fine, fixed rate (video frames are too coarse to measure tempo)
@@ -130,8 +124,7 @@ export async function analyzeAudioTrack(
     prevRms = rms
   }
 
-  const beatFrames = detectBeats(energy, fps, sensitivity)
-  return { durationSec, peaks, beatFrames, energy, onset }
+  return { durationSec, peaks, energy, onset }
 }
 
 /**

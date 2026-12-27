@@ -55,7 +55,6 @@ function make(src: string): Player {
     tap.ctx.createMediaElementSource(el).connect(tap.dest)
   }
   el.preload = 'auto'
-  ;(el as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true
   el.src = src
   return { el, src }
 }
@@ -153,9 +152,8 @@ export function pauseMusic(): void {
 }
 
 /** Drops every element (the clips were removed, or the project was replaced) */
-export function releaseMusic(keep?: MusicClip[]): void {
+export function releaseMusic(): void {
   for (const [id, p] of players) {
-    if (keep?.some((c) => c.id === id && c.src === p.src)) continue
     players.delete(id)
     release(p)
   }

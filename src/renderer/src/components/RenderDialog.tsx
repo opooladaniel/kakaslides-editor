@@ -29,7 +29,6 @@ interface Props {
 
 const PHASE_LABEL: Record<ExportProgress['phase'], string> = {
   checking: 'Checking media…',
-  audio: 'Mixing audio…',
   rendering: 'Rendering',
   finishing: 'Finishing file…'
 }
