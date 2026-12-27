@@ -21,7 +21,7 @@ import {
 } from './utils/exportSlides'
 import { buildCutoutLayer, buildThumbnail } from './utils/thumbnail'
 import { extendVideoPatch, videoEndFrame } from './utils/timeline'
-import { parseScriptToSlides, serializeSlidesToScript } from './utils/scriptParser'
+import { keepWhatScriptCannotSpell, parseScriptToSlides, serializeSlidesToScript } from './utils/scriptParser'
 import { basename, dirname, mediaUrlToPath, pathToMediaUrl } from './utils/mediaUrl'
 import { ASPECT_RATIOS, AspectRatio, Slide, frameSize, isHexColor, isVideoSrc, normalizeSlides } from './types/slide'
 import { TEMPLATES, buildSlideshow, buildTemplate } from './utils/templates'
@@ -127,7 +127,8 @@ interface DocState {
 
 const docSnapshot = (d: DocState): string => JSON.stringify(d)
 
-const errText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+/** What went wrong, for people: errors from the main process arrive wrapped ("Error invoking remote method 'x': Error: …") */
+const errText = (err: unknown): string => (err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
 
 export function App(): JSX.Element {
   const voiceRef = useRef<HTMLAudioElement>(null)
@@ -475,21 +476,23 @@ export function App(): JSX.Element {
     return applyScript() !== 'empty'
   }
 
-  const save = async (saveAs: boolean, quiet = false) => {
+  /** Resolves to whether the project is now on disk; when it is not, the reason is already on screen */
+  const save = async (saveAs: boolean, quiet = false): Promise<boolean> => {
     if (!commitScript()) {
       setNotice({ kind: 'error', text: 'The script has a problem (see the warnings). Fix it, then save again.' })
-      return
+      return false
     }
     try {
       const d = readDoc()
       const saved = await window.projectApi.saveProject({ version: 3, ...d }, saveAs ? null : projectPath)
-      if (saved) {
-        setProjectPath(saved)
-        setSavedSnapshot(docSnapshot(d))
-        if (!quiet) setNotice({ kind: 'info', text: `Saved ${basename(saved)}` })
-      }
+      if (!saved) return false
+      setProjectPath(saved)
+      setSavedSnapshot(docSnapshot(d))
+      if (!quiet) setNotice({ kind: 'info', text: `Saved ${basename(saved)}` })
+      return true
     } catch (err) {
       setNotice({ kind: 'error', text: `Save failed: ${errText(err)}` })
+      return false
     }
   }
   const handleSave = () => void save(false)
@@ -598,7 +601,8 @@ export function App(): JSX.Element {
   useEffect(() => {
     if (!collected) return
     setCollected(null)
-    void save(false, true).then(() => setNotice({ kind: 'info', text: collected }))
+    // Only say it was saved when it was: a failed save has put its own reason on screen
+    void save(false, true).then((ok) => ok && setNotice({ kind: 'info', text: collected }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collected])
 
@@ -1352,16 +1356,7 @@ export function App(): JSX.Element {
     // Keep each slide's id by position so selection and the random patterns (glitch, shake,
     // grain…) seeded from it don't all change on every Apply
     const old = store().slides
-    // The script can't spell out a character card or tier list, so those keep the data the slide
-    // at the same position already had (as long as it still uses that layout)
-    const keep = (p: Slide, o: Slide | undefined): Slide => {
-      if (!o) return p
-      const next: Slide = { ...p, id: o.id }
-      if (p.layout === 'profile' && o.profile) next.profile = o.profile
-      if (p.layout === 'tierlist' && o.tiers) next.tiers = o.tiers
-      return next
-    }
-    store().setSlides(parsed.map((p, i) => keep(p, old[i]))) // undoable
+    store().setSlides(keepWhatScriptCannotSpell(parsed, old)) // undoable
     setScriptBaseline(scriptText)
     return warnings.length === 0 ? 'applied' : 'warnings'
   }

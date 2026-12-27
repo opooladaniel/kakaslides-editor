@@ -37,9 +37,23 @@ function splitCells(line: string): string[] {
   return cells
 }
 
-const NUM = String.raw`(\d+(?:\.\d+)?|[IVXLCDM]+(?![a-z]))`
+/** The words a chapter heading starts with, as people shorten them */
+const HEAD = String.raw`chapter|chap\.?|ch\.?|episode|ep\.?|part`
 // "Chapter 12: Title", "Ch. 12 - Title", "Episode 3 Title", "Part IV — Title", "Vol. 2 Title"
-const WORD_FIRST = new RegExp(String.raw`^(?:chapter|chap\.?|ch\.?|episode|ep\.?|part|volume|vol\.?|book|arc)\s*${NUM}\s*(?:[:：.\-–—|)]+\s*|\s+|$)(.*)$`, 'i')
+const HEAD_WORD = new RegExp(String.raw`^(${HEAD}|volume|vol\.?|book|arc)(\s*)`, 'i')
+// What follows the heading word. Roman numerals are capitals only and end at a non-letter, so a title that
+// merely starts like a heading ("Child of Light", "Part Mix Tape") is left alone.
+const NUM_AFTER_WORD = /^(\d+(?:\.\d+)?|[IVXLCDM]+(?![A-Za-z]))\s*(?:[:：.\-–—|)]+\s*|\s+|$)(.*)$/
+
+function wordFirst(line: string): { number: string; title: string } | null {
+  const head = HEAD_WORD.exec(line)
+  if (!head) return null
+  const m = NUM_AFTER_WORD.exec(line.slice(head[0].length))
+  if (!m) return null
+  // "Ch12" is fine, "ChIV" is not: a roman numeral needs a space or the abbreviation's dot before it
+  if (!/^\d/.test(m[1]) && !head[2] && !head[1].endsWith('.')) return null
+  return { number: m[1], title: m[2].trim() }
+}
 // "12. Title", "12) Title", "12 - Title", "12: Title", "#12 Title"
 const NUM_FIRST = /^#?(\d+(?:\.\d+)?)\s*(?:[.)\]:：\-–—|]+\s*|\s{2,})(.*)$/
 // "第12章 タイトル", "第十二話"
@@ -55,7 +69,7 @@ export function parseChapterList(text: string): ChapterEntry[] {
   // A spreadsheet export: every line has the same separator and at least two cells
   const tabbed = lines.length > 0 && lines.every((l) => l.includes('\t'))
   // ...or commas, where every first cell is a chapter number (or the header's "Chapter" / "No.")
-  const numberCell = /^(?:#|no\.?|number|chapter|chap\.?|ch\.?|episode|ep\.?|part)?\s*#?(?:\d+(?:\.\d+)?)?\.?$/i
+  const numberCell = new RegExp(String.raw`^(?:#|no\.?|number|${HEAD})?\s*#?(?:\d+(?:\.\d+)?)?\.?$`, 'i')
   const csv =
     !tabbed &&
     lines.length > 1 &&
@@ -69,10 +83,10 @@ export function parseChapterList(text: string): ChapterEntry[] {
     if (tabbed || csv) {
       const cells = splitCells(raw).filter((c, idx) => c || idx < 2)
       // Header row: "Chapter,Title" / "No.\tName"
-      if (i === 0 && cells.length >= 2 && !/\d/.test(cells[0]) && /^(#|no\.?|number|chapter|ch\.?|episode|part)$/i.test(cells[0])) return
+      if (i === 0 && cells.length >= 2 && !/\d/.test(cells[0]) && new RegExp(String.raw`^(#|no\.?|number|${HEAD})$`, 'i').test(cells[0])) return
       const [first, ...rest] = cells
       const title = rest.join(tabbed ? ' ' : ', ').trim()
-      const m = /^(?:chapter|chap\.?|ch\.?|episode|ep\.?|part)?\s*#?(\d+(?:\.\d+)?)\.?$/i.exec(first)
+      const m = new RegExp(String.raw`^(?:${HEAD})?\s*#?(\d+(?:\.\d+)?)\.?$`, 'i').exec(first)
       if (m) {
         out.push({ number: m[1], title })
         return
@@ -80,12 +94,12 @@ export function parseChapterList(text: string): ChapterEntry[] {
       line = [first, title].filter(Boolean).join(' ')
     }
     line = line.replace(/^[-*•·]\s+/, '') // a bulleted list
-    let m = WORD_FIRST.exec(line)
-    if (m) {
-      out.push({ number: m[1], title: m[2].trim() })
+    const worded = wordFirst(line)
+    if (worded) {
+      out.push(worded)
       return
     }
-    m = CJK.exec(line)
+    let m = CJK.exec(line)
     if (m) {
       out.push({ number: m[1], title: m[2].trim() })
       return

@@ -79,6 +79,38 @@ test('gives up when nothing more comes, and at once when stopped', async () => {
   })
 })
 
+test('Cancel stops a download that is going well, without waiting for the end', async () => {
+  const pieces = 10
+  let served = 0
+  let cancelled = false
+  const base = (async () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        pull(out) {
+          out.enqueue(new Uint8Array(100))
+          if (++served === pieces) out.close()
+        },
+        cancel() {
+          cancelled = true
+        }
+      }),
+      { status: 200, headers: { 'content-length': String(pieces * 100) } }
+    )) as typeof fetch
+  let stop = false
+  const reader = (await resumingFetch(base, { stopped: () => stop })('http://model.test/file')).body!.getReader()
+  let got = 0
+  await assert.rejects(async () => {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return
+      got += value.length
+      if (got >= 200) stop = true
+    }
+  }, /stopped/)
+  assert.ok(got < pieces * 100, `read ${got} of ${pieces * 100} bytes after Cancel`)
+  assert.equal(cancelled, true) // the connection underneath was let go
+})
+
 test('small answers and errors pass through untouched', () =>
   withServer({}, async (url) => {
     const res = await resumingFetch(fetch)(url, { method: 'HEAD' })

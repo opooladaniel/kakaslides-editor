@@ -178,6 +178,12 @@ export function duckGainAt(regions: SpeechRegion[], t: number, duck: number): nu
 /**
  * Writes the ducking curve onto an AudioParam (offline export mix).
  * `toOutput` maps a voice-file time to the output time.
+ *
+ * The curve is the same one `duckGainAt` gives the preview: the lowest of every stretch's dip. Stretches
+ * of speech closer together than a release plus an attack are therefore joined by one ramp up to where
+ * the two slopes cross and one ramp back down. (Writing each stretch's four events on their own let the
+ * first stretch's release land after the second's attack, which left the music at full volume under the
+ * whole second stretch.)
  */
 export function scheduleDucking(
   param: AudioParam,
@@ -187,14 +193,31 @@ export function scheduleDucking(
   outDuration: number
 ): void {
   param.setValueAtTime(1, 0)
-  for (const r of regions) {
+  // Stretches in output time, in order, clamped to the start and joined where they touch
+  const spans: { a: number; b: number }[] = []
+  for (const r of [...regions].sort((x, y) => x.start - y.start)) {
     const a = toOutput(r.start)
     const b = toOutput(r.end)
     if (b + DUCK_RELEASE < 0 || a - DUCK_ATTACK > outDuration) continue
-    const a0 = Math.max(0, a - DUCK_ATTACK)
-    param.setValueAtTime(a0 === 0 && a <= 0 ? duck : 1, a0)
-    param.linearRampToValueAtTime(duck, Math.max(a0, a))
-    param.setValueAtTime(duck, Math.max(a0, b))
-    param.linearRampToValueAtTime(1, Math.max(a0, b) + DUCK_RELEASE)
+    const span = { a: Math.max(0, a), b: Math.max(0, b) }
+    const last = spans[spans.length - 1]
+    if (last && span.a <= last.b) last.b = Math.max(last.b, span.b)
+    else spans.push(span)
   }
+  let prevEnd: number | null = null
+  for (const { a, b } of spans) {
+    const a0 = Math.max(0, a - DUCK_ATTACK)
+    if (prevEnd !== null && a0 < prevEnd + DUCK_RELEASE) {
+      // The release of the stretch before and this attack overlap: meet where the two slopes cross
+      const t = (prevEnd * DUCK_ATTACK + a * DUCK_RELEASE) / (DUCK_ATTACK + DUCK_RELEASE)
+      param.linearRampToValueAtTime(duck + ((1 - duck) * (t - prevEnd)) / DUCK_RELEASE, t)
+    } else {
+      if (prevEnd !== null) param.linearRampToValueAtTime(1, prevEnd + DUCK_RELEASE)
+      param.setValueAtTime(a === 0 ? duck : 1, a0)
+    }
+    param.linearRampToValueAtTime(duck, a)
+    param.setValueAtTime(duck, b)
+    prevEnd = b
+  }
+  if (prevEnd !== null) param.linearRampToValueAtTime(1, prevEnd + DUCK_RELEASE)
 }

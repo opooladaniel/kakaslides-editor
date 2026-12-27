@@ -48,6 +48,27 @@ test('a title that only starts with a word like "Chapel" or "Part-time" is not a
   ])
 })
 
+test('titles that start with the letters of a heading word and a roman numeral stay titles', () => {
+  const titles = ['Child of Light', 'Chill Day', 'Chili Dogs', 'Epic Battle', 'Part Mix Tape', 'Book Civil War', 'Episode Mid Season', 'Child', 'Epic']
+  assert.deepEqual(parseChapterList(titles.join('\n')), titles.map((title) => ({ title })))
+  // Real roman numerals after a heading word still count
+  assert.deepEqual(parseChapterList('Part IV\nCh. I The Gate\nBook II: Ashes\nCh12 Tight\nEpisode X'), [
+    { number: 'IV', title: '' },
+    { number: 'I', title: 'The Gate' },
+    { number: 'II', title: 'Ashes' },
+    { number: '12', title: 'Tight' },
+    { number: 'X', title: '' }
+  ])
+})
+
+test('a spreadsheet header that says "Ep" or "Chap" is skipped like any other header', () => {
+  for (const head of ['Ep', 'Chap', 'Chapter', 'No.', 'Episode'])
+    assert.deepEqual(parseChapterList(`${head},Title\n1,The Awakening\n2,A Debt Repaid`), [
+      { number: '1', title: 'The Awakening' },
+      { number: '2', title: 'A Debt Repaid' }
+    ], head)
+})
+
 test('reads a spreadsheet export (CSV with a header, quoted commas) and tab-separated rows', () => {
   assert.deepEqual(parseChapterList('Chapter,Title\n1,The Awakening\n2,"Blood, Sweat and Qi"\n3,"He said ""no"""'), [
     { number: '1', title: 'The Awakening' },

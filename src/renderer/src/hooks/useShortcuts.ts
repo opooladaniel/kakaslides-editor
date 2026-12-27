@@ -104,7 +104,7 @@ export function useShortcuts({ onSave, onSaveAs, onOpen, onNew, onExport, onFull
       }
       if (mod && letter === 'a') {
         e.preventDefault()
-        if (s.slides.length > 1) useEditorStore.setState({ selectedIds: s.slides.map((x) => x.id), selectedMusicId: null })
+        if (s.slides.length > 1) useEditorStore.setState({ selectedIds: s.slides.map((x) => x.id), selectedLayerId: null, selectedMusicId: null })
         return
       }
       if (mod || e.altKey) return

@@ -381,9 +381,11 @@ contacted, and About says so.
 ## When something goes wrong
 
 - **Error log.** Errors, and the last steps before each one (which button, which shortcut; never what you
-  typed, and no file contents), are written to a small file on your computer. **File menu → Show the error
-  log** opens its folder. Nothing is sent anywhere; attach the file when you report a problem. Native
-  crashes also leave a dump in Electron's crash folder.
+  typed, and no file contents), are written to a small file on your computer. File paths in a button's name
+  are left out, and your home folder is written as `~`, so your account name is not in it. Other folder and
+  file names can still appear in an error's own text, so read the file before you share it. **File menu →
+  Show the error log** opens its folder. Nothing is sent anywhere; attach the file when you report a
+  problem. Native crashes also leave a dump in Electron's crash folder.
 - **If the editor's screen breaks**, a page says so and **Reload the editor** brings it back; if the window
   itself dies, a dialog offers to reopen it. Either way, choose **Restore it** on the message at the top:
   work is autosaved every few seconds.

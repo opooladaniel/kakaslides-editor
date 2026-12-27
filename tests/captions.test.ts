@@ -154,6 +154,76 @@ test('ducking curve: full volume away from speech, ducked during it, smooth ramp
   assert.ok(calls.some(([k, v, t]) => k === 'ramp' && v === 1 && Math.abs(t - 5.35) < 1e-9))
 })
 
+/** A stand-in AudioParam that plays its events back the way Web Audio does: sorted by time, a ramp runs from the event before it. */
+function fakeParam() {
+  const events: { kind: 'set' | 'ramp'; v: number; t: number }[] = []
+  const add = (kind: 'set' | 'ramp') => (v: number, t: number) => {
+    let i = events.length
+    while (i > 0 && events[i - 1].t > t) i--
+    events.splice(i, 0, { kind, v, t })
+  }
+  const valueAt = (t: number): number => {
+    let v = 1
+    for (let i = 0; i < events.length; i++) {
+      const e = events[i]
+      if (e.t <= t) {
+        v = e.v
+        continue
+      }
+      if (e.kind === 'ramp' && i > 0) {
+        const p = events[i - 1]
+        return p.v + ((e.v - p.v) * (t - p.t)) / (e.t - p.t)
+      }
+      return v
+    }
+    return v
+  }
+  return { param: { setValueAtTime: add('set'), linearRampToValueAtTime: add('ramp') } as unknown as AudioParam, valueAt, events }
+}
+
+test('ducking in the export follows the same curve as the preview, also when stretches of speech are close together', () => {
+  const duck = 0.3
+  for (const gap of [0.05, 0.1, 0.17, 0.25, 0.33, 0.4, 0.47, 0.6, 1.5]) {
+    const regions = [
+      { start: 1, end: 3 },
+      { start: 3 + gap, end: 6 },
+      { start: 6 + gap * 2, end: 7.5 + gap * 2 }
+    ]
+    const { param, valueAt, events } = fakeParam()
+    scheduleDucking(param, regions, duck, (t) => t, 12)
+    // No event is written out of order (the old code relied on that and got it wrong)
+    for (let i = 1; i < events.length; i++) assert.ok(events[i].t >= events[i - 1].t, `gap ${gap}: events out of order`)
+    for (let t = 0; t <= 11.5; t += 0.01) {
+      const want = duckGainAt(regions, t, duck)
+      assert.ok(Math.abs(valueAt(t) - want) < 1e-6, `gap ${gap} at ${t.toFixed(2)} s: export ${valueAt(t)}, preview ${want}`)
+    }
+    // The music stays down under the second stretch of speech
+    assert.ok(Math.abs(valueAt(4.5) - duck) < 1e-9, `gap ${gap}: music at ${valueAt(4.5)} under speech`)
+  }
+  // Speech that starts before the output does: ducked from the first sample
+  const early = fakeParam()
+  scheduleDucking(early.param, [{ start: 0, end: 2 }], duck, (t) => t - 1, 5)
+  assert.ok(Math.abs(early.valueAt(0) - duck) < 1e-9)
+  assert.ok(Math.abs(early.valueAt(0.5) - duck) < 1e-9)
+  assert.ok(Math.abs(early.valueAt(3) - 1) < 1e-9)
+})
+
+import { captionView } from '../src/renderer/src/renderer/renderSlide'
+import { DEFAULT_CAPTION_STYLE } from '../src/renderer/src/utils/captions'
+
+test('a word-by-word caption is never drawn oversized before its first word starts', () => {
+  // A cue that starts a second before its first word (imported subtitles, or after fixing captions from a script)
+  const cues = parseSubtitles('WEBVTT\n\n00:00:01.000 --> 00:00:04.000\n<00:00:02.000>Late <00:00:03.000>start\n')
+  assert.equal(cues[0].start, 1)
+  assert.equal(cues[0].words?.[0].start, 2)
+  const input = { cues, style: { ...DEFAULT_CAPTION_STYLE, enabled: true, mode: 'word' as const }, offsetSec: 0 }
+  for (let frame = 30; frame < 120; frame++) {
+    const view = captionView(input, frame, 30)
+    assert.ok(view, `a caption shows at frame ${frame}`)
+    assert.ok(view.pop >= 0 && view.pop <= 1, `pop ${view.pop} at frame ${frame}`)
+  }
+})
+
 import { wordsToCues } from '../src/renderer/src/utils/captions'
 
 test('wordsToCues splits on sentences, pauses and length, keeping word timings', () => {

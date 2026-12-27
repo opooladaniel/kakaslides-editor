@@ -139,6 +139,15 @@ app.on('browser-window-created', (_e, win) => {
       const bRow = await js(`${T}.tiers.rows[2].items.map((i) => i.label)`)
       check(bRow.includes('Bo') && (await js(`${T}.tiers.unranked.length`)) === 0, `click Bo then press B ranks it in B (${bRow.join(', ')})`)
       check((await js(`${S}.slides.length`)) === 3, 'ranking with the keyboard did not touch the slides')
+      // Bo is still selected: Ctrl+S is Save, not "move to tier S"
+      const { dialog } = require('electron')
+      const realSaveDialog = dialog.showSaveDialog
+      dialog.showSaveDialog = async () => ({ canceled: true }) // the project has no file yet: Save asks where, and nobody is there to answer
+      await js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })); true`)
+      await sleep(120)
+      const afterCtrlS = await js(`({ b: ${T}.tiers.rows[2].items.map((i) => i.label), s: ${T}.tiers.rows[0].items.map((i) => i.label) })`)
+      dialog.showSaveDialog = realSaveDialog
+      check(afterCtrlS.b.includes('Bo') && !afterCtrlS.s.includes('Bo'), `Ctrl+S with an item selected leaves it in its tier (B: ${afterCtrlS.b.join(', ')}; S: ${afterCtrlS.s.join(', ')})`)
 
       // pictures (the file dialog can't be scripted: add them the way "Add pictures…" does)
       await js(`(() => { const s = ${T}; const pics = ${JSON.stringify(PICS.map((p, i) => ({ src: mu(p), label: 'Hero ' + (i + 1) })))}

@@ -517,3 +517,20 @@ export function serializeSlidesToScript(slides: Slide[], options: SerializeOptio
     })
     .join('\n\n')
 }
+
+/**
+ * Slides read back from an edited script, with what the script has no way to write carried over from
+ * the slide that was at the same place: its id, a character card's or tier list's content (while it
+ * still uses that layout), and the file of its own sound (while it still plays its own sound).
+ */
+export function keepWhatScriptCannotSpell(parsed: Slide[], old: Slide[]): Slide[] {
+  return parsed.map((p, i) => {
+    const o = old[i]
+    if (!o) return p
+    const next: Slide = { ...p, id: o.id }
+    if (p.layout === 'profile' && o.profile) next.profile = o.profile
+    if (p.layout === 'tierlist' && o.tiers) next.tiers = o.tiers
+    if (p.sfx === 'custom' && o.sfx === 'custom' && o.sfxSrc) next.sfxSrc = o.sfxSrc
+    return next
+  })
+}

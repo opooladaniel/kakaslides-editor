@@ -166,6 +166,8 @@ export function lookOf(base: Slide | undefined): Omit<Slide, 'id' | 'durationFra
   delete look.durationFrames
   delete look.text
   for (const k of TEXT_FIELDS) delete look[k]
+  // Being the YouTube thumbnail is what a slide is, not how it looks: copies of it belong in the video
+  delete look.thumbnail
   // A sound on every line of narration gets old fast; split layouts need panel text we don't have
   look.sfx = 'none'
   if (look.layout && look.layout !== 'single' && look.layout !== 'paragraph') look.layout = 'single'

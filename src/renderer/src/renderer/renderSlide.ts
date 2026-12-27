@@ -1824,7 +1824,7 @@ interface CaptionView {
   pop: number
 }
 
-function captionView(input: CaptionRenderInput, frame: number, fps: number): CaptionView | null {
+export function captionView(input: CaptionRenderInput, frame: number, fps: number): CaptionView | null {
   const { style } = input
   if (!style.enabled || !input.cues.length) return null
   const t = frame / fps - input.offsetSec
@@ -1833,7 +1833,8 @@ function captionView(input: CaptionRenderInput, frame: number, fps: number): Cap
   const { cue, words, wordIndex } = active
   const fix = (w: string) => (style.uppercase ? w.toLocaleUpperCase() : w)
   const sinceWord = t - (words[wordIndex]?.start ?? cue.start)
-  const pop = Math.min(1, sinceWord / CAPTION_POP_SEC)
+  // A cue can start before its first word does (script matching, imported subtitles): never below 0, or the word is drawn many times too large
+  const pop = clamp01(sinceWord / CAPTION_POP_SEC)
   if (style.mode === 'line' || !words.length) {
     return { key: `l:${cue.id}`, words: cue.text.split(/(\s+)/).filter((w) => w.trim()).map((w) => ({ text: fix(w), current: false })), pop: 1 }
   }
@@ -2143,13 +2144,13 @@ export async function renderSlideToCanvas(
   fps = 30
 ): Promise<void> {
   const settled = { ...slide, transition: undefined }
-  const local = Math.min(Math.max(0, slide.durationFrames - 1), animationFramesOf(slide))
+  const local = Math.min(Math.max(0, slide.durationFrames - 1), animatedUntil(slide))
   await renderFrame(ctx, [settled], local, fps, { shouldPaint })
 }
 
 /** Last local frame (exclusive) at which the intro animation is still moving, incl. panel stagger. */
 function animatedUntil(slide: Slide): number {
-  if (slide.layout === 'profile') return profileIntroFrames(slide)
+  if (slide.layout === 'profile') return profileSettledFrames(slide)
   if (slide.layout === 'tierlist') return tierRevealUntil(slide)
   const n = animationFramesOf(slide)
   if (!n) return 0
@@ -2203,10 +2204,26 @@ export function frameCacheKey(slides: Slide[], frame: number): string | null {
 /* Character card and tier list layouts                                 */
 /* ------------------------------------------------------------------ */
 
-/** Frames the card intro runs (portrait, name, then stat bars filling) */
+/** A card draws at most this many stat rows */
+const PROFILE_MAX_STATS = 8
+
+/** Frames the card intro runs (portrait and name; the stat bars go on a little longer, see profileSettledFrames) */
 function profileIntroFrames(slide: Slide): number {
   const n = animationFramesOf(slide)
   return n ? Math.round(n * 1.6) : 0
+}
+
+/** How far stat bar `i` of a card has grown at this frame (0..1); each bar starts a little after the one above */
+export function profileStatGrow(slide: Slide, i: number, localFrame: number): number {
+  const intro = profileIntroFrames(slide)
+  return intro ? easeOutCubic(clamp01((localFrame - (0.45 + i * 0.08) * intro) / (0.7 * intro))) : 1
+}
+
+/** First frame at which nothing on the card moves any more: the last stat bar starts latest, so it finishes last */
+function profileSettledFrames(slide: Slide): number {
+  const intro = profileIntroFrames(slide)
+  const stats = Math.min(PROFILE_MAX_STATS, slide.profile?.stats?.length ?? 0)
+  return stats ? Math.ceil((1.15 + (stats - 1) * 0.08) * intro) : intro
 }
 
 /** Last frame at which a tier list is still revealing an item */
@@ -2329,7 +2346,7 @@ function drawProfile(
   const rankSize = short * 0.03
   const bioSize = short * 0.03
   const statSize = short * 0.028
-  const stats = (p.stats ?? []).slice(0, 8)
+  const stats = (p.stats ?? []).slice(0, PROFILE_MAX_STATS)
   ctx.font = `${small.subWeight} ${Math.round(bioSize)}px ${small.family}`
   const bioLines = p.bio ? wrapHorizontalText(ctx, p.bio, tw).slice(0, 3) : []
   const statRow = statSize * 2.05
@@ -2398,7 +2415,7 @@ function drawProfile(
     const barH = Math.max(3, statSize * 0.5)
     stats.forEach((st, i) => {
       const rowY = y + i * statRow
-      const grow = intro ? easeOutCubic(clamp01((localFrame - (0.45 + i * 0.08) * intro) / (0.7 * intro))) : 1
+      const grow = profileStatGrow(slide, i, localFrame)
       ctx.font = `${small.subWeight} ${Math.round(statSize)}px ${small.family}`
       ctx.fillStyle = hexWithAlpha(ink, 0.82)
       ctx.textBaseline = 'middle'

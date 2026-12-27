@@ -32,7 +32,7 @@ async function lufsOfLongMix(slides: Slide[], fps: number, seconds: number, opts
   for (const w of listeningWindows(seconds, LISTEN_SEC)) {
     const at = Math.round(w.start * fps)
     const from = Math.max(0, at - Math.ceil(LEAD_SEC * fps))
-    const buf = await renderMixedAudio(slides, fps, { ...opts, trueLevel: true, range: { from, to: at + Math.ceil(w.dur * fps) } })
+    const buf = await renderMixedAudio(slides, fps, { ...opts, range: { from, to: at + Math.ceil(w.dur * fps) } })
     if (!buf) continue
     sampleRate = buf.sampleRate
     windows.push({ channels: channelsOf(buf), leadSec: (at - from) / fps })

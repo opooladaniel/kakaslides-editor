@@ -47,6 +47,8 @@ export function TierBoard({ slideId }: { slideId: string }): JSX.Element {
       if (!selected || !boardRef.current) return
       const el = e.target instanceof Element ? e.target : null
       if (el?.closest('input, textarea, select')) return
+      // Ctrl+S, Ctrl+A, Ctrl+D… are the app's shortcuts, not tier letters
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       if (e.key === 'Delete' || e.key === 'Backspace') {
         save(removeTierItem(tiers, selected))
         setSelected(null)
