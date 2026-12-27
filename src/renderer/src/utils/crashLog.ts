@@ -2,9 +2,11 @@
  * The window's side of the error log (see src/main/crashLog.ts): reports errors, and keeps a
  * trail of what was just done so a report says how to get there.
  *
- * The trail holds names of things clicked and shortcuts pressed. It never holds what was typed,
- * file contents, or file paths.
+ * The trail holds names of things clicked and shortcuts pressed. It never holds what was typed into
+ * a field or file contents, and file paths and file names in a label are blanked (see describe).
+ * A button that shows a name you gave something (a saved look, a template) is noted by that name.
  */
+import { withoutFiles } from '../../../shared/logScrub'
 
 const pending: string[] = []
 let lastCrumb = ''
@@ -55,13 +57,13 @@ function describe(target: EventTarget | null): string {
   const tag = el.tagName.toLowerCase()
   const id = el.getAttribute('data-testid') ?? el.getAttribute('data-rail') ?? el.getAttribute('data-tab')
   const isField = tag === 'input' || tag === 'textarea' || tag === 'select'
+  // Not the title attribute: tooltips are where full file paths are shown (recent projects, the logo, a sound file)
   const name =
     el.getAttribute('aria-label') ??
-    el.getAttribute('title') ??
     (isField ? (el.closest('label')?.querySelector('.row-label')?.textContent ?? el.getAttribute('placeholder')) : el.textContent) ??
     ''
   const type = tag === 'input' ? `:${el.getAttribute('type') ?? 'text'}` : ''
-  return `${tag}${type}${id ? `#${id}` : ''} "${name.replace(/\s+/g, ' ').trim().slice(0, 50)}"`
+  return `${tag}${type}${id ? `#${id}` : ''} "${withoutFiles(name.replace(/\s+/g, ' ').trim()).slice(0, 50)}"`
 }
 
 const NAMED_KEYS = new Set(['Enter', 'Escape', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', ' ', 'F11'])

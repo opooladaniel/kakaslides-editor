@@ -1,6 +1,8 @@
 import { app, BrowserWindow, crashReporter, dialog, ipcMain, shell } from 'electron'
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { withoutHome } from '../shared/logScrub'
 
 /*
  * The error log.
@@ -48,7 +50,8 @@ export function logProblem(kind: string, message: string, extra: Record<string, 
       os: `${process.platform} ${process.getSystemVersion?.() ?? ''}`.trim(),
       lastActions: crumbs.slice(-40)
     }
-    fs.appendFileSync(file, JSON.stringify(entry) + '\n')
+    // Messages and stack traces carry file paths: the home folder goes in as "~", so the account name stays here
+    fs.appendFileSync(file, withoutHome(JSON.stringify(entry), os.homedir()) + '\n')
   } catch {
     /* disk full, read-only profile…: nothing useful to do */
   }
