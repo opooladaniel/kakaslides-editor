@@ -545,6 +545,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         return {
           selectedIds: ordered.length > 1 ? ordered : [],
           selectedSlideId: has ? (ordered[ordered.length - 1] ?? null) : id,
+          selectedLayerId: null,
           selectedMusicId: null
         }
       }),
@@ -554,10 +555,10 @@ export const useEditorStore = create<EditorState>((set, get) => {
         const a = state.slides.findIndex((s) => s.id === state.selectedSlideId)
         const b = state.slides.findIndex((s) => s.id === id)
         if (b === -1) return {}
-        if (a === -1) return { selectedSlideId: id, selectedIds: [], selectedMusicId: null }
+        if (a === -1) return { selectedSlideId: id, selectedIds: [], selectedLayerId: null, selectedMusicId: null }
         const [lo, hi] = a < b ? [a, b] : [b, a]
         const ids = state.slides.slice(lo, hi + 1).map((s) => s.id)
-        return { selectedIds: ids.length > 1 ? ids : [], selectedSlideId: id, selectedMusicId: null }
+        return { selectedIds: ids.length > 1 ? ids : [], selectedSlideId: id, selectedLayerId: null, selectedMusicId: null }
       }),
 
     updateSlides: (ids, patch) =>

@@ -93,6 +93,27 @@ test('an fps change that keeps the frame counts is an undo step of its own', () 
   assert.equal(st().slides[0].text, 'edited') // the edit before it is still there
 })
 
+test('selecting several slides lets go of a selected layer, so Delete acts on the slides', () => {
+  const st = useEditorStore.getState
+  st().setSlides(mk(4), { resetHistory: true })
+  const layer = { id: 'title', kind: 'text' as const, text: 'Hello', x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, start: 0, duration: 30 }
+  const [s0, s1, s2] = st().slides.map((s) => s.id)
+  st().selectSlide(s0)
+  st().addLayer(layer)
+  assert.equal(st().selectedLayerId, 'title')
+  st().selectSlide(s0)
+  st().selectLayer('title')
+  st().toggleSelect(s1) // Ctrl-click
+  assert.equal(st().selectedLayerId, null)
+  st().selectLayer('title')
+  st().selectSlide(s0)
+  st().selectLayer('title')
+  useEditorStore.setState({ selectedSlideId: s0 })
+  st().selectRange(s2) // Shift-click
+  assert.equal(st().selectedLayerId, null)
+  assert.deepEqual(st().selectedIds, [s0, s1, s2])
+})
+
 test('helpers: video detection and frame sizes', () => {
   assert.equal(isVideoSrc(pathToMediaUrl('C:\\clips\\My Clip.MP4')), true)
   assert.equal(isVideoSrc(pathToMediaUrl('/x/cover.png')), false)
