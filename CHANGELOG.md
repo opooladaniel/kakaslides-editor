@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.13.4: faster
+
+Measured on a small computer with two processor cores and no graphics card; a faster computer gains less
+in seconds, about the same in proportion.
+
+- **MOV exports** encode each picture once, however long it stays on screen. Twenty seconds of still cards:
+  62 s before, under 1 s now; with entrance animations and sounds, 62 s before, 8 s now. The file holds
+  exactly the same data as before. Camera moves and grain change every frame and gain nothing.
+- **Video backgrounds export about seven times faster** (five seconds of a 1080p clip: 74 s before, 10 s
+  now). The clip is read once, in order, instead of being searched for every frame. This also fixes a
+  stutter: about a third of the frames of a 30 fps clip in a 30 fps project used to be one frame late.
+- **The Export page answers sooner on long videos.** The "music under your voice" line took 30 s to show
+  on a one-hour project and takes 2 s now, with a quarter of the memory.
+- **The timeline keeps up with very large projects.** With 3,000 slides, preview playback ran at 15 to 20
+  frames a second and now runs at the full 30; typing and moving the playhead respond several times sooner.
+  Opening a project with hundreds of large pictures no longer keeps the window busy for half a minute.
+- **Long voiceovers and songs no longer freeze the window** while their waveform is made, and need about
+  1.3 GB less memory for an hour of sound.
+- **A dropped speech-model download continues where it stopped** instead of starting again, so the first
+  transcription also finishes on a connection that keeps dropping.
+
 ## 2.13.3: nothing else to install
 
 - **Captions work on a computer that has never had developer tools on it.** The speech-to-text engine

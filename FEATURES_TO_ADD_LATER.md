@@ -1,6 +1,6 @@
 # Kakaslides Editor: features list and where each one stands
 
-Updated Dec 25, 2026 (version 2.13.3, on Electron 45). The original list is built, and so is everything
+Updated Dec 26, 2026 (version 2.13.4, on Electron 45). The original list is built, and so is everything
 the Dec 21 review turned up, except what is listed under "Still open".
 
 ## Still open
@@ -19,9 +19,26 @@ the Dec 21 review turned up, except what is listed under "Still open".
   is credited in the README, the release page and the About box.
 - **Faster GPU read-back for exports**: the one remaining slow step of an export. Left alone because it
   has to be measured on a graphics card to know it helped.
+- **Faster MP4 exports of pictures that stand still.** Built and measured (about 9 times faster for still
+  cards, about twice for word-by-word captions) but not merged: it adds pictures of its own to the video
+  stream, so it waits until an export made with it has been played on a phone, uploaded to a video site
+  and timed against a graphics-card encoder.
+- **Sound is now the slow part of a very long export**: a one-hour video with a voiceover spends most of
+  its extra time encoding the sound.
+- **Mono sound comes out 3 dB too quiet in short ranges** (a voiceover or clip of three minutes or less
+  that is mono). Found while measuring; not fixed yet.
 - Ideas noticed while building 2.13: a pause-aware music check (how loud the music gets between
   sentences, where ducking lets go); in-and-out marks on the timeline as another way to pick an export
   range; a list of earlier versions inside the app instead of a file dialog.
+
+## Done in 2.13.4 (Dec 26, 2026): faster
+
+- **MOV exports** encode a picture once however long it is held (up to about 85 times faster for still cards).
+- **Video backgrounds** are read in order during an export (about 7 times faster, and no more late frames).
+- **The Export page's sound check** listens only to the parts it needs (about 14 times sooner on an hour).
+- **The timeline** redraws only what changed (full-speed playback with 3,000 slides).
+- **Voiceovers and songs** are measured while they are decoded, outside the window (no freeze, far less memory).
+- **Speech-model downloads** continue after a dropped connection.
 
 ## Done in 2.13.2 and 2.13.3 (Dec 25, 2026): out in public
 
