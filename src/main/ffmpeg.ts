@@ -8,9 +8,9 @@ import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
+import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 import { HOLD_CRF, splitHold } from '../shared/holds'
 import { StillInserter, frameTimes } from './stillPictures'
-import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
 /*
  * Streaming export.
@@ -110,11 +110,11 @@ interface Session {
   /** Frame batches are written strictly in the order they arrive, even when several are in flight */
   chain: Promise<unknown>
   encoder: HwEncoder | 'libx264' | 'other'
+  /** Held pictures: adds the still ones to the encoder's stream and writes it to tempOutPath */
+  holds?: { stills: StillInserter; saved: Promise<void> }
   format: keyof typeof FORMATS
   /** The picture is encoded alone; video:finish muxes the audio in */
   audioLater: boolean
-  /** Held pictures: adds the still ones to the encoder's stream and writes it to tempOutPath */
-  holds?: { stills: StillInserter; saved: Promise<void> }
   /** Keeps the computer awake while the export runs (powerSaveBlocker id) */
   awake?: number
 }
@@ -610,6 +610,12 @@ export function registerFfmpegHandlers(): void {
         resolve(code)
       })
     })
+    proc.stderr.on('data', (d: Buffer) => {
+      s.stderr = (s.stderr + d.toString()).slice(-6000)
+    })
+    proc.stdin.on('error', () => {
+      /* surfaced through writeChunk / exit code */
+    })
     if (useHolds) {
       const stills = new StillInserter()
       const file = createWriteStream(tempOutPath)
@@ -628,12 +634,6 @@ export function registerFfmpegHandlers(): void {
       saved.catch(() => {})
       s.holds = { stills, saved }
     }
-    proc.stderr.on('data', (d: Buffer) => {
-      s.stderr = (s.stderr + d.toString()).slice(-6000)
-    })
-    proc.stdin.on('error', () => {
-      /* surfaced through writeChunk / exit code */
-    })
     session = s
     // A long export shouldn't stop because the computer went to sleep, or crawl because the
     // window was minimised
@@ -736,8 +736,7 @@ export function registerFfmpegHandlers(): void {
         buf = s.cache.get(chunk.key)
         if (!buf) return { missing: chunk.key, written: s.framesWritten }
       }
-      if (!buf) throw new Error('Frame chunk has no pixels.')
-      if (s.holds) {
+      if (buf && s.holds) {
         for (const p of splitHold(repeat))
           for (let i = 0; i < p.real; i++) {
             s.holds.stills.expect(i === p.real - 1 ? p.still : 0)
@@ -746,6 +745,7 @@ export function registerFfmpegHandlers(): void {
         s.framesWritten += repeat
         continue
       }
+      if (!buf) throw new Error('Frame chunk has no pixels.')
       for (let i = 0; i < repeat; i++) {
         await writeChunk(s, buf)
         s.framesWritten++
