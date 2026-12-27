@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
-import { decodeAudioWindow } from '../src/main/ffmpeg'
+import { decodeAudioWindow, inputChannels, isMono } from '../src/main/ffmpeg'
 
 /** A one-second 440 Hz tone at the given peak, as a 16-bit WAV with this many channels */
 function toneWav(file: string, channels: number, peak: number): void {
@@ -53,3 +53,18 @@ test('part of a one-channel voiceover is decoded at the level it has in the file
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('a one-channel file is recognised however FFmpeg describes it', () => {
+  // The same WAV, as two FFmpeg builds print it
+  assert.equal(isMono('  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 22050 Hz, mono, s16, 352 kb/s\nOutput #0, f32le'), true)
+  assert.equal(isMono('  Stream #0:0: Audio: pcm_s16le ([1][0][0][0] / 0x0001), 22050 Hz, 1 channels, s16, 352 kb/s\r\nOutput #0, f32le'), true)
+  assert.equal(isMono('  Stream #0:1(und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, mono, fltp, 64 kb/s (default)\nOutput #0'), true)
+  assert.equal(isMono('  Stream #0:0: Audio: mp3 (mp3float), 44100 Hz, stereo, fltp, 128 kb/s\nOutput #0, f32le\n  Stream #0:0: Audio: pcm_f32le, 44100 Hz, mono'), false)
+  assert.equal(isMono('  Stream #0:0: Audio: pcm_s16le, 48000 Hz, 2 channels, s16\nOutput #0'), false)
+  assert.equal(isMono('  Stream #0:0: Audio: flac, 48000 Hz, 5.1, s32\nOutput #0'), false)
+  assert.equal(inputChannels('  Stream #0:0: Audio: pcm_s16le, 48000 Hz, 2 channels, s16\nOutput #0'), 'stereo')
+  assert.equal(inputChannels('  Stream #0:0: Audio: mp3 (mp3float), 44100 Hz, stereo, fltp, 128 kb/s\nOutput #0'), 'stereo')
+  assert.equal(inputChannels('  Stream #0:0: Audio: flac, 48000 Hz, 5.1, s32\nOutput #0'), 'other')
+  assert.equal(inputChannels('  Stream #0:0: Audio: pcm_s16le, 48000 Hz, 12 channels, s16\nOutput #0'), 'other')
+})
+

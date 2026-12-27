@@ -311,8 +311,19 @@ function muxAudio(s: Session, wavPath: string, out: string): Promise<void> {
 }
 
 /** Whether FFmpeg says the file it reads has one channel */
-function isMono(info: string): boolean {
-  return /Stream #0:\d.*Audio:.*\bmono\b/.test(info.split('Output #0')[0])
+/**
+ * How many channels the first sound stream of the input has, read from what FFmpeg prints about it.
+ * FFmpeg names the layout when the file states one ("mono", "stereo") and only counts otherwise
+ * ("1 channels", "2 channels": a plain WAV, depending on the build).
+ */
+export function inputChannels(info: string): 'mono' | 'stereo' | 'other' {
+  const m = /Stream #0:\d[^\n]*Audio:[^\n]*\b(mono|stereo|[12] channels?)\b/.exec(info.split('Output #0')[0])
+  if (!m) return 'other'
+  return m[1] === 'mono' || m[1].startsWith('1') ? 'mono' : 'stereo'
+}
+
+export function isMono(info: string): boolean {
+  return inputChannels(info) === 'mono'
 }
 
 /**
@@ -380,7 +391,7 @@ function decodeThrough(filePath: string, rate: number, onSamples: (d: Buffer) =>
     })
     proc.on('error', reject)
     proc.on('close', (code) => {
-      const channels = /Stream #0:\d.*Audio:.*\b(mono|stereo)\b/.exec(info.split('Output #0')[0])?.[1]
+      const channels = inputChannels(info)
       // A damaged file can end in an error after most of it was read: use what there is
       if (got > 0) resolve({ mono: channels === 'mono', stereo: channels === 'stereo' })
       else reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
