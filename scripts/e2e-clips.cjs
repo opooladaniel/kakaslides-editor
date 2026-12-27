@@ -36,7 +36,6 @@ const RUN = (slides) => `(async () => {
   const { useEditorStore } = window.__kaka
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   const mu = (n) => 'media://local?path=' + encodeURIComponent(${JSON.stringify(OUT + path.sep)} + n)
-  document.querySelector('[data-testid=modal-close]')?.click()
   useEditorStore.setState({ fps: 30, aspect: '16:9' })
   useEditorStore.getState().setSlides((${slides}).map((s, i) => ({ id: 'v' + i, preset: 'scene', text: '', bgDim: 0, ...s, bgImageSrc: mu(s.clip) })), { resetHistory: true })
   await wait(400)

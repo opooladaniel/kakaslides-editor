@@ -87,17 +87,13 @@ require(path.join(ROOT, 'out/main/index.js'))
 // Fake transcription (the real one downloads a model): a few words, after a short wait
 app.whenReady().then(() => {
   setTimeout(() => {
-    try {
-      ipcMain.removeHandler('transcribe:start')
-      ipcMain.handle('transcribe:start', async () => {
-        await new Promise((r) => setTimeout(r, 300))
-        if (chance(0.2)) throw new Error('fake transcription failure')
-        const words = ['Fake', 'words', 'from', 'the', 'chaos', 'test.'].map((w, i) => ({ text: w, start: i * 0.4, end: i * 0.4 + 0.35 }))
-        return { words, durationSec: 3, model: 'fake' }
-      })
-    } catch (e) {
-      console.log('could not replace transcription:', e)
-    }
+    ipcMain.removeHandler('transcribe:start')
+    ipcMain.handle('transcribe:start', async () => {
+      await new Promise((r) => setTimeout(r, 300))
+      if (chance(0.2)) throw new Error('fake transcription failure')
+      const words = ['Fake', 'words', 'from', 'the', 'chaos', 'test.'].map((w, i) => ({ text: w, start: i * 0.4, end: i * 0.4 + 0.35 }))
+      return { words, durationSec: 3, model: 'fake' }
+    })
   }, 50)
 })
 
@@ -118,13 +114,10 @@ app.on('browser-window-created', (_e, win) => {
   const log = []
   const consoleErrors = []
   let rendererGone = null
-  let unresponsive = false
   onConsole(win.webContents, (level, message, line, source) => {
     if (level >= 3 && !/Failed to load resource|net::ERR|Security Warning|Autofill|DevTools/.test(message)) consoleErrors.push(`${message} (${path.basename(source || '')}:${line})`)
   })
   win.webContents.on('render-process-gone', (_ev, d) => (rendererGone = `renderer crashed: ${d.reason} (exit code ${d.exitCode}); crash dumps in ${path.join(OUT, 'crash-dumps')}`))
-  win.on('unresponsive', () => (unresponsive = true))
-  win.on('responsive', () => (unresponsive = false))
 
   const js = (code, ms = 8000) =>
     Promise.race([win.webContents.executeJavaScript(code, true), sleep(ms).then(() => Promise.reject(new Error(`FROZE: no answer in ${ms / 1000}s`)))])

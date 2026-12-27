@@ -135,17 +135,13 @@ require(path.join(ROOT, 'out/main/index.js'))
 // Speech recognition needs a model download; here it "hears" the narration.srt words instead
 app.whenReady().then(() => {
   setTimeout(() => {
-    try {
-      ipcMain.removeHandler('transcribe:start')
-      ipcMain.handle('transcribe:start', async () => {
-        await new Promise((r) => setTimeout(r, 1500))
-        const heard = 'When you think of ruin, you think of Chin Row Wen. He burned the mountain sect in a single night, and nobody in the valley heard a sound. This is why he is the cruelest villain.'.split(' ')
-        const words = heard.map((w, i) => ({ text: w, start: 0.4 + i * 0.38, end: 0.4 + i * 0.38 + 0.33 }))
-        return { words, durationSec: 14, model: 'stand-in' }
-      })
-    } catch (e) {
-      say('could not replace transcription: ' + e)
-    }
+    ipcMain.removeHandler('transcribe:start')
+    ipcMain.handle('transcribe:start', async () => {
+      await new Promise((r) => setTimeout(r, 1500))
+      const heard = 'When you think of ruin, you think of Chin Row Wen. He burned the mountain sect in a single night, and nobody in the valley heard a sound. This is why he is the cruelest villain.'.split(' ')
+      const words = heard.map((w, i) => ({ text: w, start: 0.4 + i * 0.38, end: 0.4 + i * 0.38 + 0.33 }))
+      return { words, durationSec: 14, model: 'stand-in' }
+    })
   }, 50)
 })
 

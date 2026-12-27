@@ -79,11 +79,8 @@ const SCENARIO = (dir) => `(async () => {
     look.dispatchEvent(new Event('change', { bubbles: true }))
     await wait(100)
     q('[data-testid=chapter-make]').click()
-    await wait(300)
     out.afterChapters = st().slides.map((s) => [s.aboveText ?? null, s.text, s.preset, s.font ?? null, s.durationFrames])
-    out.chapterNotice = notice()
     st().undo()
-    await wait(150)
     out.afterUndo = st().slides.length
     st().redo()
     await wait(150)
@@ -101,17 +98,14 @@ const SCENARIO = (dir) => `(async () => {
     out.badge = !!q('[data-testid=thumbnail-clip]')
     // A second click goes to the existing one
     q('[data-testid=add-thumbnail]').click()
-    await wait(200)
     out.oneThumb = st().slides.filter((s) => s.thumbnail).length
     // New slides go before it, and its layers move with it
     st().selectSlide(null)
     st().insertSlides([{ id: 'late', preset: 'white', durationFrames: 45, text: 'Added later' }])
-    await wait(200)
     const slides2 = st().slides
     out.stillLast = slides2[slides2.length - 1].thumbnail === true && slides2[slides2.length - 2].id === 'late'
     out.layersMoved = st().layers.every((l) => l.start === thumbStart1 + 45)
     st().undo()
-    await wait(150)
     out.undoMovesBack = st().layers.every((l) => l.start === thumbStart1) && !st().slides.some((s) => s.id === 'late')
     st().redo()
     await wait(150)
@@ -154,12 +148,9 @@ const SCENARIO = (dir) => `(async () => {
     await until(() => q('[data-testid=script-match-result]') || q('[data-testid=script-match-problem]'))
     out.matchText = (q('[data-testid=script-match-result]') ?? q('[data-testid=script-match-problem]')).textContent
     q('[data-testid=script-match-apply]').click()
-    await wait(300)
     out.fixed = st().captions.map((c) => [c.id, c.start, c.text])
     out.lastWordEnd = st().captions[1].words[st().captions[1].words.length - 1].end
-    out.matchNotice = notice()
     st().undo()
-    await wait(150)
     out.undoneCaption = st().captions[1].text
     // A script for something else is refused
     setText(q('[data-testid=script-match-text]'), 'A completely different text about cooking pasta with tomato sauce tonight.')

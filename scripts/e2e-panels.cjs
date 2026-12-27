@@ -100,7 +100,6 @@ const SCENARIO = `(async () => {
     await wait(700)
     out.changed = slide().panels[0].text
     st().undo()
-    await wait(200)
     out.undone = JSON.stringify(slide()) === before
 
     step = 'back to single'
