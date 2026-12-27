@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.13.5: fifteen fixes, and faster MP4 exports
+
+Fixed, each with a test that fails without the fix:
+
+- **Music under the voice in exports.** With "duck music" on, the exported video played the music at full
+  volume under the narration after any pause of about 0.5 to 0.7 s; the preview was right.
+- **Character cards in exports** froze before their stat bars had finished, showing short bars and lower
+  numbers than typed.
+- **Word-by-word captions** were drawn many times too large when a caption started before its first word
+  (after fixing captions from a script, or with imported subtitles).
+- **A one-channel voiceover or song** came out 3 dB quieter in an export of three minutes or less than in
+  a longer one. On Windows a one-channel WAV was also measured 3 dB low.
+- **The thumbnail slide's look**, copied to slides made from narration, chapter cards or a saved look, made
+  those slides thumbnails too, which left them out of the video.
+- **Settings.** A settings file that could not be read or was damaged was overwritten at the next change,
+  losing recent projects and your own export presets. A damaged file is now kept under another name.
+- **Collect files** said the project was saved when the save had failed.
+- **Script mode** dropped the file of every slide's own sound when an edit was applied.
+- **Frame rate.** Changing it with "keep timing" left layers and markers on their old frame numbers.
+- **Tier lists.** With an item selected, Ctrl+S moved it to tier S instead of saving.
+- **Selecting several slides** kept a selected layer selected, so Delete removed the layer.
+- **Chapter cards.** Titles such as "Child of Light" or "Epic Battle" were read as numbered chapters.
+- **Captions.** Cancel did nothing while the speech model was downloading.
+- **Error log.** It could record file paths, including your account name, from the buttons you clicked.
+  Tooltips are no longer recorded, file paths in a label are left out, and your home folder is written
+  as `~` in every entry.
+
+Faster:
+
+- **MP4 exports no longer encode a picture again while it stands still.** Measured on a computer with an
+  NVIDIA graphics card, 1080p, two minutes: still cards 8.6 s before, 2.0 s now; cards with entrance
+  animations and sounds 12.1 s before, 6.3 s now; with word-by-word captions and a voiceover about the same
+  as before (13.7 s, 11.3 s); camera moves unchanged. On a computer without a graphics card the same
+  exports went from about a minute to 6 s (still cards) and 28 s (captions). When most of a video stands
+  still, this takes over from the graphics-card encoder; otherwise that encoder is used as before. The
+  files were checked in Windows' and Apple's own decoders, on a graphics card, and on YouTube.
+
 ## 2.13.4: faster
 
 Measured on a small computer with two processor cores and no graphics card; a faster computer gains less

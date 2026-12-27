@@ -1,6 +1,6 @@
 # Kakaslides Editor: features list and where each one stands
 
-Updated Dec 26, 2026 (version 2.13.4, on Electron 45). The original list is built, and so is everything
+Updated Dec 27, 2026 (version 2.13.5, on Electron 45). The original list is built, and so is everything
 the Dec 21 review turned up, except what is listed under "Still open".
 
 ## Still open
@@ -19,17 +19,23 @@ the Dec 21 review turned up, except what is listed under "Still open".
   is credited in the README, the release page and the About box.
 - **Faster GPU read-back for exports**: the one remaining slow step of an export. Left alone because it
   has to be measured on a graphics card to know it helped.
-- **Faster MP4 exports of pictures that stand still.** Built and measured (about 9 times faster for still
-  cards, about twice for word-by-word captions) but not merged: it adds pictures of its own to the video
-  stream, so it waits until an export made with it has been played on a phone, uploaded to a video site
-  and timed against a graphics-card encoder.
 - **Sound is now the slow part of a very long export**: a one-hour video with a voiceover spends most of
   its extra time encoding the sound.
-- **Mono sound comes out 3 dB too quiet in short ranges** (a voiceover or clip of three minutes or less
-  that is mono). Found while measuring; not fixed yet.
+- **From the read-through of the whole codebase (Dec 27):** 44 smaller bugs are known and not fixed yet
+  (wrong tooltips, small display glitches, undo quirks, edge cases in hand-edited project files); about
+  420 lines of dead code could be deleted and several duplicated pieces merged; a number of end-to-end
+  checks are weaker than their names and the type check does not cover the test files.
 - Ideas noticed while building 2.13: a pause-aware music check (how loud the music gets between
   sentences, where ducking lets go); in-and-out marks on the timeline as another way to pick an export
   range; a list of earlier versions inside the app instead of a file dialog.
+
+## Done in 2.13.5 (Dec 27, 2026): fixes
+
+- **Fifteen bugs** found by reading the whole codebase, among them: music at full volume under speech in
+  exports, character cards freezing early in exports, Script mode dropping sound files, a settings file
+  being overwritten, Ctrl+S on the tier board, and file paths in the error log. See the changelog.
+- **MP4 exports** stop encoding a picture again while it stands still (about 4 times faster for still
+  cards on a computer with a graphics card, about 9 times without one).
 
 ## Done in 2.13.4 (Dec 26, 2026): faster
 
@@ -128,10 +134,10 @@ drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
 
 ## How it is tested
 
-- Unit tests: 175.
-- 19 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
+- Unit tests: 199.
+- 20 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
   transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
-  files, startup, tempo, clips. All but the listening test run on two fresh Windows machines on every push.
+  files, startup, tempo, clips, held. All but the listening test run on two fresh Windows machines on every push.
 - Listening test (`npm run e2e:listen`): records the sound the preview really plays and measures it:
   no gap or click at a split, a smooth crossfade, clips starting and stopping on time, playhead in sync.
 - Packaged-app check (`npm run smoke:packaged`): starts the built app as on a first launch (start
