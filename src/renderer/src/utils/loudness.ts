@@ -131,6 +131,20 @@ export function integratedLufs(channels: Float32Array[], sampleRate: number, opt
   return gated(steps, sampleRate)
 }
 
+/** Where integratedLufs listens in a sound of `total` seconds: `maxSeconds` in 3-second windows spread evenly over it */
+export function listeningWindows(total: number, maxSeconds: number): { start: number; dur: number }[] {
+  const dur = 3
+  const count = Math.max(1, Math.floor(maxSeconds / dur))
+  return Array.from({ length: count }, (_, k) => ({ start: Math.max(0, Math.min(total - dur, ((k + 0.5) / count) * total - dur / 2)), dur }))
+}
+
+/** Integrated loudness of a sound of which only some windows are at hand. `leadSec`: sound before each window, for the filters to settle */
+export function lufsOfWindows(windows: { channels: Float32Array[]; leadSec: number }[], sampleRate: number): number {
+  const steps: number[] = []
+  for (const w of windows) stepEnergies(w.channels, sampleRate, Math.round(w.leadSec * sampleRate), Math.min(...w.channels.map((c) => c.length)), steps)
+  return gated(steps, sampleRate)
+}
+
 /** The highest sample, in dB below full scale (0 = touching the ceiling) */
 export function peakDb(channels: Float32Array[]): number {
   let peak = 0

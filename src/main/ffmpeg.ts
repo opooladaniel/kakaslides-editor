@@ -309,6 +309,11 @@ function muxAudio(s: Session, wavPath: string, out: string): Promise<void> {
   ])
 }
 
+/** Whether FFmpeg says the file it reads has one channel */
+function isMono(info: string): boolean {
+  return /Stream #0:\d.*Audio:.*\bmono\b/.test(info.split('Output #0')[0])
+}
+
 /** The local file behind a media:// address, if it is a sound (or video) FFmpeg may read */
 function decodablePath(src: unknown): string {
   let filePath: string | null = null
@@ -729,7 +734,7 @@ export function registerFfmpegHandlers(): void {
 
   // Decodes just part of an audio (or video) file, for exporting a short range of a long
   // voiceover without decoding all of it. Returns interleaved stereo 32-bit float samples.
-  ipcMain.handle('audio:decodeWindow', async (_event, req: { src: string; startSec: number; durSec: number; sampleRate: number }) => {
+  ipcMain.handle('audio:decodeWindow', async (_event, req: { src: string; startSec: number; durSec: number; sampleRate: number; trueLevel?: boolean }) => {
     const filePath = decodablePath(req?.src)
     const startSec = Math.max(0, Number(req.startSec) || 0)
     const durSec = Number(req.durSec)
@@ -740,17 +745,26 @@ export function registerFfmpegHandlers(): void {
     return new Promise<Uint8Array>((resolve, reject) => {
       const proc = spawn(
         ffmpegBinary(),
-        ['-hide_banner', '-loglevel', 'error', '-ss', String(startSec), '-t', String(durSec), '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(sampleRate), 'pipe:1'],
+        ['-hide_banner', '-nostats', '-ss', String(startSec), '-t', String(durSec), '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(sampleRate), 'pipe:1'],
         { windowsHide: true }
       )
       const parts: Buffer[] = []
       let err = ''
+      let info = ''
       proc.stdout.on('data', (d: Buffer) => parts.push(d))
-      proc.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-2000)))
+      proc.stderr.on('data', (d: Buffer) => {
+        if (info.length < 20000) info += d.toString()
+        err = (err + d.toString()).slice(-2000)
+      })
       proc.on('error', reject)
       proc.on('close', (code) => {
         if (code !== 0) return reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
         const all = Buffer.concat(parts)
+        if (req.trueLevel && isMono(info)) {
+          const whole = new Float32Array(Uint8Array.from(all).buffer, 0, Math.floor(all.byteLength / 4))
+          for (let i = 0; i < whole.length; i++) whole[i] *= Math.SQRT2
+          return resolve(new Uint8Array(whole.buffer, 0, all.byteLength - (all.byteLength % 8)))
+        }
         resolve(new Uint8Array(all.buffer, all.byteOffset, all.byteLength - (all.byteLength % 8)))
       })
     })
@@ -778,8 +792,7 @@ export function registerFfmpegHandlers(): void {
       proc.on('error', reject)
       proc.on('close', (code) => {
         // FFmpeg turns one channel into two that are 3 dB quieter; the editor plays them as loud as the one
-        const mono = /Stream #0:\d.*Audio:.*\bmono\b/.test(info.split('Output #0')[0])
-        const out = meter.done(mono ? Math.SQRT2 : 1)
+        const out = meter.done(isMono(info) ? Math.SQRT2 : 1)
         // A damaged file can end in an error after most of it was read: use what there is
         if (out.durationSec > 0) resolve(out)
         else reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))

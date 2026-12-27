@@ -51,8 +51,8 @@ contextBridge.exposeInMainWorld('videoApi', {
   beginAudio: (): Promise<string> => ipcRenderer.invoke('audio:begin'),
   appendAudio: (id: string, chunk: Uint8Array): Promise<void> => ipcRenderer.invoke('audio:append', id, chunk),
   /** Part of an audio file as interleaved stereo float32 samples */
-  decodeAudioWindow: (src: string, startSec: number, durSec: number, sampleRate: number): Promise<Uint8Array> =>
-    ipcRenderer.invoke('audio:decodeWindow', { src, startSec, durSec, sampleRate }),
+  decodeAudioWindow: (src: string, startSec: number, durSec: number, sampleRate: number, trueLevel?: boolean): Promise<Uint8Array> =>
+    ipcRenderer.invoke('audio:decodeWindow', { src, startSec, durSec, sampleRate, trueLevel }),
   /** Loudness (20 ms windows) and waveform peaks of a whole recording, without unpacking it in the window */
   measureVoice: (src: string, peaksPerSecond: number): Promise<{ durationSec: number; rms: Float32Array; peaks: Float32Array }> =>
     ipcRenderer.invoke('audio:measureVoice', { src, peaksPerSecond }),

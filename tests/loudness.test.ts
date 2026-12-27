@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { integratedLufs, levelTo, musicUnderVoiceDb, musicVolumeFor, peakDb } from '../src/renderer/src/utils/loudness'
+import { integratedLufs, levelTo, musicUnderVoiceDb, musicVolumeFor, peakDb, listeningWindows, lufsOfWindows } from '../src/renderer/src/utils/loudness'
 
 const SR = 48000
 const sine = (hz: number, amp: number, sec: number): Float32Array => {
@@ -62,4 +62,26 @@ test('music under the voice: the gap, and the volume that gives 20 dB', () => {
   near(musicVolumeFor(-18, -16, true, 0.3) as number, 0.26, 0.011, 'with ducking')
   assert.equal(musicVolumeFor(-18, -60, false, 1), 1, 'quiet music is never pushed past full')
   assert.equal(musicVolumeFor(-Infinity, -16, false, 1), null)
+})
+
+test('listening to windows cut out of a long sound gives the same figure as having all of it', () => {
+  const rate = 48000
+  const seconds = 400
+  const ch = new Float32Array(rate * seconds)
+  let seed = 5
+  for (let i = 0; i < ch.length; i++) {
+    seed = (seed * 16807) % 2147483647
+    const t = i / rate
+    // Loud and quiet stretches, with pauses
+    const level = t % 5 < 1 ? 0 : 0.05 + 0.3 * Math.abs(Math.sin(t * 0.05))
+    ch[i] = level * (Math.sin(i * 0.03) * 0.6 + (seed / 2147483647 - 0.5) * 0.8)
+  }
+  const whole = integratedLufs([ch, ch], rate, { maxSeconds: 60 })
+  const lead = 0.5
+  const windows = listeningWindows(seconds, 60).map((w) => {
+    const cut = ch.slice(Math.round((w.start - lead) * rate), Math.round((w.start + w.dur) * rate))
+    return { channels: [cut, cut], leadSec: lead }
+  })
+  assert.equal(windows.length, 20)
+  assert.ok(Math.abs(lufsOfWindows(windows, rate) - whole) < 0.02)
 })
