@@ -70,6 +70,11 @@ export function resumingFetch(base: typeof fetch, opts: ResumeOptions = {}): typ
     let failures = 0
     const body = new ReadableStream<Uint8Array>({
       async pull(out) {
+        if (opts.stopped?.()) {
+          // Cancel was pressed while the file was still coming in: stop here, do not wait for the end
+          void reader.cancel().catch(() => {})
+          throw new Error('The download was stopped.')
+        }
         for (let broken = false; ; ) {
           try {
             if (broken) await reopen()

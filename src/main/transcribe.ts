@@ -61,6 +61,9 @@ function send(owner: WebContents, payload: unknown): void {
   if (!owner.isDestroyed()) owner.send('transcribe:progress', payload)
 }
 
+/** Cancel was pressed: a model file that is still downloading stops at its next piece */
+let downloadStopped = false
+
 async function loadPipeline(size: WhisperSize, owner: WebContents) {
   const id = MODELS[size]
   let p = pipelines.get(id)
@@ -73,14 +76,15 @@ async function loadPipeline(size: WhisperSize, owner: WebContents) {
       } catch (err) {
         throw new Error(
           `The speech-to-text engine isn't installed (${err instanceof Error ? err.message : String(err)}). ` +
-            'Run "npm install" in the project folder, then restart the editor.'
+            (app.isPackaged ? 'Install Kakaslides Editor again, then try once more.' : 'Run "npm install" in the project folder, then restart the editor.')
         )
       }
       const { pipeline, env } = mod
       env.cacheDir = path.join(app.getPath('userData'), 'whisper-models')
       env.allowLocalModels = false
       // A dropped connection continues where it stopped; the models are tens to hundreds of megabytes
-      env.fetch = resumingFetch(fetch, { stopped: () => job?.cancelled === true })
+      downloadStopped = false
+      env.fetch = resumingFetch(fetch, { stopped: () => downloadStopped })
       const files = new Map<string, { loaded: number; total: number }>()
       return pipeline('automatic-speech-recognition', id, {
         dtype: 'q8',
@@ -122,7 +126,9 @@ export function registerTranscribeHandlers(): void {
         if (pcm.length < SAMPLE_RATE * 0.2) throw new Error('The voiceover is too short to transcribe.')
 
         send(event.sender, { phase: 'download', percent: 0 })
-        const asr = await loadPipeline(size, event.sender)
+        const asr = await loadPipeline(size, event.sender).catch((err) => {
+          throw current.cancelled ? new Error('TRANSCRIBE_CANCELLED') : err
+        })
         if (current.cancelled) throw new Error('TRANSCRIBE_CANCELLED')
 
         // Cut the recording into ~2-minute pieces at quiet moments and transcribe each in turn,
@@ -165,6 +171,8 @@ export function registerTranscribeHandlers(): void {
   )
 
   ipcMain.handle('transcribe:cancel', (event) => {
-    if (job && job.owner === event.sender) job.cancelled = true
+    if (!job || job.owner !== event.sender) return
+    job.cancelled = true
+    downloadStopped = true
   })
 }
