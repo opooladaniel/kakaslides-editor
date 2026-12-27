@@ -64,6 +64,35 @@ test('fps retime scales motion lengths', () => {
   assert.deepEqual([s0.durationFrames, s0.animationFrames, s0.transitionFrames], [20, 16, 8])
 })
 
+test('fps retime keeps layers and markers at the same moments as the slides', () => {
+  useEditorStore.setState({ fps: 30 })
+  const st = useEditorStore.getState
+  st().setSlides(mk(2).map((s) => ({ ...s, durationFrames: 120 })), { resetHistory: true })
+  st().setLayers([{ id: 'title', kind: 'text', text: 'Hello', x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, start: 60, duration: 61, fadeIn: 10, fadeOut: 5, keyframes: [{ frame: 0, x: 0.2, y: 0.5, scale: 1, rotation: 0, opacity: 1 }, { frame: 30, x: 0.8, y: 0.5, scale: 1, rotation: 0, opacity: 1 }] }], { resetHistory: true })
+  st().setMarkers([{ id: 'm', frame: 90, label: 'Twist', color: '#e0503c' }], { resetHistory: true })
+  st().setFps(60, true)
+  assert.equal(st().slides[0].durationFrames, 240)
+  const [layer] = st().layers
+  assert.deepEqual([layer.start, layer.duration, layer.fadeIn, layer.fadeOut], [120, 122, 20, 10])
+  assert.deepEqual(layer.keyframes?.map((k) => k.frame), [0, 60])
+  assert.equal(st().markers[0].frame, 180)
+  // One undo puts all of it back
+  st().undo()
+  assert.equal(st().fps, 30)
+  assert.deepEqual([st().layers[0].start, st().layers[0].duration, st().markers[0].frame], [60, 61, 90])
+})
+
+test('an fps change that keeps the frame counts is an undo step of its own', () => {
+  useEditorStore.setState({ fps: 30 })
+  const st = useEditorStore.getState
+  st().setSlides(mk(2), { resetHistory: true })
+  st().updateSlide(st().slides[0].id, { text: 'edited' })
+  st().setFps(24)
+  st().undo()
+  assert.equal(st().fps, 30)
+  assert.equal(st().slides[0].text, 'edited') // the edit before it is still there
+})
+
 test('helpers: video detection and frame sizes', () => {
   assert.equal(isVideoSrc(pathToMediaUrl('C:\\clips\\My Clip.MP4')), true)
   assert.equal(isVideoSrc(pathToMediaUrl('/x/cover.png')), false)

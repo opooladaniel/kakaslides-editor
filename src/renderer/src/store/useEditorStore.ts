@@ -317,7 +317,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       set((state) => {
         if (fps === state.fps) return {}
         // Music keeps its length in seconds whatever happens to the frames (see rescaleMusicClips)
-        if (!retime) return { fps, musicClips: rescaleMusicClips(state.musicClips, fps / state.fps, false) }
+        if (!retime) return { ...pushHistory(), fps, musicClips: rescaleMusicClips(state.musicClips, fps / state.fps, false) }
         // Keep real-time durations: 4f @30 -> 8f @60
         const ratio = fps / state.fps
         const scaleOpt = (n: number | undefined) => (n === undefined ? undefined : Math.max(1, Math.round(n * ratio)))
@@ -327,10 +327,23 @@ export const useEditorStore = create<EditorState>((set, get) => {
           if (s.transitionFrames !== undefined) next.transitionFrames = scaleOpt(s.transitionFrames)
           return next
         })
+        // Layers and markers are placed in frames too: they move and stretch with the slides they sit over
+        const at = (n: number) => Math.max(0, Math.round(n * ratio))
+        const layers = state.layers.map((l) => {
+          const duration = Math.max(1, Math.round(l.duration * ratio))
+          const next: OverlayLayer = { ...l, start: at(l.start), duration }
+          if (l.fadeIn !== undefined) next.fadeIn = Math.min(duration, at(l.fadeIn))
+          if (l.fadeOut !== undefined) next.fadeOut = Math.min(duration, at(l.fadeOut))
+          if (l.keyframes) next.keyframes = l.keyframes.map((k) => ({ ...k, frame: at(k.frame) }))
+          return next
+        })
+        const markers = state.markers.map((m) => ({ ...m, frame: at(m.frame) }))
         return {
           ...pushHistory(),
           fps,
           slides,
+          layers,
+          markers,
           musicClips: rescaleMusicClips(state.musicClips, ratio, true),
           currentFrame: clampFrame(Math.round(state.currentFrame * ratio), slides)
         }
