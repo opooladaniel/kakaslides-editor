@@ -315,6 +315,38 @@ function isMono(info: string): boolean {
   return /Stream #0:\d.*Audio:.*\bmono\b/.test(info.split('Output #0')[0])
 }
 
+/**
+ * Part of a sound file as interleaved stereo 32-bit float samples.
+ *
+ * A one-channel file comes out at the level it has in the file. FFmpeg alone would put it on both
+ * sides 3 dB down, while a player (and decoding the whole file in the window, which is what a longer
+ * export does) gives each side the full level: a short export would be quieter than a long one.
+ */
+export function decodeAudioWindow(filePath: string, startSec: number, durSec: number, sampleRate: number): Promise<Uint8Array> {
+  const from = Math.max(0, startSec || 0)
+  const rate = Math.round(sampleRate)
+  if (!(durSec > 0 && durSec <= 600) || !(rate >= 8000 && rate <= 192000)) return Promise.reject(new Error('Bad audio window.'))
+  return new Promise<Uint8Array>((resolve, reject) => {
+    const proc = spawn(ffmpegBinary(), ['-hide_banner', '-nostats', '-ss', String(from), '-t', String(durSec), '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(rate), 'pipe:1'], { windowsHide: true })
+    const parts: Buffer[] = []
+    let err = ''
+    let info = ''
+    proc.stdout.on('data', (d: Buffer) => parts.push(d))
+    proc.stderr.on('data', (d: Buffer) => {
+      if (info.length < 20000) info += d.toString()
+      err = (err + d.toString()).slice(-2000)
+    })
+    proc.on('error', reject)
+    proc.on('close', (code) => {
+      if (code !== 0) return reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
+      const all = Buffer.concat(parts)
+      const whole = new Float32Array(Uint8Array.from(all).buffer, 0, Math.floor(all.byteLength / 8) * 2)
+      if (isMono(info)) for (let i = 0; i < whole.length; i++) whole[i] *= Math.SQRT2
+      resolve(new Uint8Array(whole.buffer, 0, whole.byteLength))
+    })
+  })
+}
+
 /** The local file behind a media:// address, if it is a sound (or video) FFmpeg may read */
 function decodablePath(src: unknown): string {
   let filePath: string | null = null
@@ -763,40 +795,11 @@ export function registerFfmpegHandlers(): void {
 
   // Decodes just part of an audio (or video) file, for exporting a short range of a long
   // voiceover without decoding all of it. Returns interleaved stereo 32-bit float samples.
-  ipcMain.handle('audio:decodeWindow', async (_event, req: { src: string; startSec: number; durSec: number; sampleRate: number; trueLevel?: boolean }) => {
+  ipcMain.handle('audio:decodeWindow', async (_event, req: { src: string; startSec: number; durSec: number; sampleRate: number }) => {
     const filePath = decodablePath(req?.src)
-    const startSec = Math.max(0, Number(req.startSec) || 0)
-    const durSec = Number(req.durSec)
-    const sampleRate = Math.round(Number(req.sampleRate))
-    if (!(durSec > 0 && durSec <= 600) || !(sampleRate >= 8000 && sampleRate <= 192000)) throw new Error('Bad audio window.')
     const stat = await fs.stat(filePath).catch(() => null)
     if (!stat?.isFile()) throw new Error('file not found')
-    return new Promise<Uint8Array>((resolve, reject) => {
-      const proc = spawn(
-        ffmpegBinary(),
-        ['-hide_banner', '-nostats', '-ss', String(startSec), '-t', String(durSec), '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(sampleRate), 'pipe:1'],
-        { windowsHide: true }
-      )
-      const parts: Buffer[] = []
-      let err = ''
-      let info = ''
-      proc.stdout.on('data', (d: Buffer) => parts.push(d))
-      proc.stderr.on('data', (d: Buffer) => {
-        if (info.length < 20000) info += d.toString()
-        err = (err + d.toString()).slice(-2000)
-      })
-      proc.on('error', reject)
-      proc.on('close', (code) => {
-        if (code !== 0) return reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
-        const all = Buffer.concat(parts)
-        if (req.trueLevel && isMono(info)) {
-          const whole = new Float32Array(Uint8Array.from(all).buffer, 0, Math.floor(all.byteLength / 4))
-          for (let i = 0; i < whole.length; i++) whole[i] *= Math.SQRT2
-          return resolve(new Uint8Array(whole.buffer, 0, all.byteLength - (all.byteLength % 8)))
-        }
-        resolve(new Uint8Array(all.buffer, all.byteOffset, all.byteLength - (all.byteLength % 8)))
-      })
-    })
+    return decodeAudioWindow(filePath, Number(req.startSec), Number(req.durSec), Number(req.sampleRate))
   })
 
   // Loudness and peaks of a whole voiceover, worked out while FFmpeg decodes it. Decoding it in the
