@@ -20,30 +20,70 @@ function settingsFile(): string {
   return path.join(dataDir(), 'settings.json')
 }
 
-let cache: Record<string, unknown> | null = null
+interface Loaded {
+  file: string
+  data: Record<string, unknown>
+  /** false: the file is there but could not be read, so it is left alone and this session remembers in memory only */
+  writable: boolean
+}
+let cache: Loaded | null = null
 let writing: Promise<void> = Promise.resolve()
 
-export async function readSettings(): Promise<Record<string, unknown>> {
-  if (cache) return cache
+/** Moves a settings file that cannot be understood out of the way, so nothing is ever written over it */
+async function setAside(file: string): Promise<boolean> {
   try {
-    const parsed: unknown = JSON.parse(await fs.readFile(settingsFile(), 'utf-8'))
-    cache = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {}
+    await fs.rename(file, path.join(path.dirname(file), `settings.unreadable-${Date.now()}.json`))
+    return true
   } catch {
-    cache = {} // first run, or an unreadable file: start from the defaults
+    return false
   }
+}
+
+async function load(): Promise<Loaded> {
+  const file = settingsFile()
+  if (cache && cache.file === file) return cache
+  let text: string | null = null
+  let writable = true
+  try {
+    text = await fs.readFile(file, 'utf-8')
+  } catch (err) {
+    // No file yet is a first run. Anything else (held open by a sync tool or antivirus, no permission) is not:
+    // the settings are still on disk, and writing the defaults over them would lose recent projects and presets.
+    if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') writable = false
+  }
+  let data: Record<string, unknown> = {}
+  if (text !== null) {
+    try {
+      const parsed: unknown = JSON.parse(text)
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
+      data = parsed as Record<string, unknown>
+    } catch {
+      writable = await setAside(file) // damaged: start from the defaults, keeping the old file under another name
+    }
+  }
+  cache = { file, data, writable }
   return cache
+}
+
+export async function readSettings(): Promise<Record<string, unknown>> {
+  return (await load()).data
 }
 
 export async function writeSetting(key: string, value: unknown): Promise<void> {
   if (!KEY_RE.test(key)) throw new Error('Bad settings key.')
-  const all = await readSettings()
+  const loaded = await load()
+  const all = loaded.data
+  const had = Object.hasOwn(all, key)
+  const before = all[key]
   if (value === undefined || value === null) delete all[key]
   else all[key] = value
   const text = JSON.stringify(all, null, 2)
-  if (text.length > MAX_BYTES) {
-    delete all[key]
+  if (Buffer.byteLength(text) > MAX_BYTES) {
+    if (had) all[key] = before
+    else delete all[key]
     throw new Error('Too much to remember in the settings file.')
   }
+  if (!loaded.writable) return
   // One write at a time, each to a temp file first, so a crash never leaves half a file
   writing = writing
     .catch(() => {})
@@ -51,8 +91,13 @@ export async function writeSetting(key: string, value: unknown): Promise<void> {
       const file = settingsFile()
       await fs.mkdir(path.dirname(file), { recursive: true })
       const tmp = `${file}.${process.pid}.tmp`
-      await fs.writeFile(tmp, text, 'utf-8')
-      await fs.rename(tmp, file)
+      try {
+        await fs.writeFile(tmp, text, 'utf-8')
+        await fs.rename(tmp, file)
+      } catch (err) {
+        await fs.rm(tmp, { force: true }).catch(() => {})
+        throw err
+      }
     })
   await writing.catch(() => {})
 }
