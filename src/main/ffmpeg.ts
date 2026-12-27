@@ -948,11 +948,6 @@ export function registerFfmpegHandlers(): void {
     return list.map((e) => ENCODER_LABELS[e])
   })
 
-  ipcMain.handle('video:has', (event, key: string) => {
-    const s = requireSession(event.sender)
-    return s.cache.has(String(key))
-  })
-
   ipcMain.handle('video:finish', async (event, audioId?: string) => {
     const s = requireSession(event.sender)
     try {

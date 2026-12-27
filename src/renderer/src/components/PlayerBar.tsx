@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { videoEndFrame } from '../utils/timeline'
-import { useEditorStore, getSlideAtFrame, getSlideStartFrame, getTotalFrames } from '../store/useEditorStore'
+import { useEditorStore, getSlideAtFrame, getSlideStartFrame } from '../store/useEditorStore'
 import { Icon } from './Icon'
 
 /** m:ss.cc for the player clock */

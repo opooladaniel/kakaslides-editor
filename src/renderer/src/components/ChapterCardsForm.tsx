@@ -21,7 +21,7 @@ export function ChapterCardsForm({ onDone }: { onDone: (made: number) => void })
   const entries = useMemo(() => parseChapterList(text), [text])
   const canCopyLook = !!selected && selected.layout !== 'profile' && selected.layout !== 'tierlist'
   const opts = { fps, seconds, label, renumber, lookFrom: look === 'selected' && canCopyLook ? selected : undefined }
-  const cards = useMemo(() => buildChapterCards(entries, opts), [entries, fps, seconds, label, renumber, look, canCopyLook, selected]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cards = useMemo(() => buildChapterCards(entries, opts), [entries, fps, seconds, label, renumber, look, canCopyLook, selected])
   const lineCount = text.split(/\r?\n/).filter((l) => l.trim()).length
 
   const openFile = async (file: File | undefined) => {

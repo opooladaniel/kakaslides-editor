@@ -183,6 +183,4 @@ contextBridge.exposeInMainWorld('appApi', {
   reload: (): void => ipcRenderer.send('app:reload'),
   /** Opens the folder with the error log and returns its path */
   showLog: (): Promise<string> => ipcRenderer.invoke('log:show'),
-  logSummary: (): Promise<{ path: string; count: number; last: { time: string; kind: string; message: string } | null }> =>
-    ipcRenderer.invoke('log:summary')
 })

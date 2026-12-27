@@ -20,7 +20,6 @@ import { withoutHome } from '../shared/logScrub'
 const MAX_BYTES = 512 * 1024
 const MAX_CRUMBS = 60
 const crumbs: { t: string; what: string }[] = []
-let started = false
 let recentErrors = 0
 
 function logDir(): string {
@@ -68,8 +67,6 @@ function clip(v: unknown, n: number): string {
 
 /** Call once, before the app is ready. */
 export function initCrashLog(): void {
-  if (started) return
-  started = true
   // Keep native crash dumps on this computer (never uploaded)
   try {
     crashReporter.start({ uploadToServer: false, productName: 'Kakaslides', submitURL: '' })
@@ -152,15 +149,5 @@ export function initCrashLog(): void {
     }
     shell.showItemInFolder(file)
     return file
-  })
-
-  ipcMain.handle('log:summary', () => {
-    try {
-      const lines = fs.readFileSync(logFilePath(), 'utf8').trim().split('\n').filter(Boolean)
-      const last = lines.length ? (JSON.parse(lines[lines.length - 1]) as { time: string; kind: string; message: string }) : null
-      return { path: logFilePath(), count: lines.length, last: last ? { time: last.time, kind: last.kind, message: last.message } : null }
-    } catch {
-      return { path: logFilePath(), count: 0, last: null }
-    }
   })
 }

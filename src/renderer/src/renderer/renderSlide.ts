@@ -187,7 +187,6 @@ const loadedFontKeys = new Set<string>()
  */
 /** Loads `weight` glyphs of a bundled font for `text` (no-op for system fonts / already loaded). */
 function loadFontText(choice: FontChoice, weight: number, text: string): Promise<unknown> | null {
-  if (typeof document === 'undefined' || !document.fonts) return null
   const spec = FONTS[choice] ?? FONTS.mincho
   if (!spec.load) return null
   const sample = Array.from(new Set(Array.from(text.replace(/\s+/g, '')))).join('')
@@ -204,7 +203,6 @@ function loadFontText(choice: FontChoice, weight: number, text: string): Promise
 const fontsLoadedFor = new WeakSet<Slide>()
 
 async function ensureFonts(slide: Slide): Promise<void> {
-  if (typeof document === 'undefined' || !document.fonts) return
   if (fontsLoadedFor.has(slide)) return
   const jobs: Promise<unknown>[] = []
 
@@ -302,11 +300,6 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 /** Synchronous cache lookup used by the live preview so playback never waits on a decode. */
 function cachedImage(src: string): HTMLImageElement | null {
   return imageCache.get(src) ?? null
-}
-
-/** True if a scene image failed to load (missing file, bad path) — used to warn before export. */
-export function hasImageFailed(src: string): boolean {
-  return failedImages.has(src)
 }
 
 const hasBackground = (s: Slide): s is Slide & { bgImageSrc: string } => Boolean(s.bgImageSrc)
@@ -1818,7 +1811,6 @@ const CAPTION_POP_SEC = 0.12
 
 interface CaptionView {
   key: string
-  /** Lines of [word, isCurrent] */
   words: { text: string; current: boolean }[]
   /** 0..1 pop-in progress of the current word (1 = settled) */
   pop: number

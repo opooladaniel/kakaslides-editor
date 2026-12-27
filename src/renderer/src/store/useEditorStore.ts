@@ -29,7 +29,6 @@ import {
 import { musicFileSec } from '../utils/musicAnalysis'
 
 export { getTotalFrames, getSlideStartFrame, getSlideAtFrame } from '../utils/timeline'
-export type { ActiveSlideInfo } from '../utils/timeline'
 
 /** A named point on the timeline (chapter starts, beats to hit, notes) */
 export interface Marker {
@@ -565,7 +564,6 @@ export const useEditorStore = create<EditorState>((set, get) => {
       set((state) => {
         const set_ = new Set(ids)
         if (!set_.size) return {}
-        lastEditKey = ''
         return {
           ...pushHistory(),
           slides: state.slides.map((s) => (set_.has(s.id) ? { ...s, ...(typeof patch === 'function' ? patch(s) : patch) } : s))

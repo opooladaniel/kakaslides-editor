@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { NumberInput } from './fields'
+import { NumberInput, Slider } from './fields'
 import { ScriptMatchForm } from './ScriptMatchForm'
 import { extendVideoPatch, videoEndFrame } from '../utils/timeline'
-import { useEditorStore, getTotalFrames, getSlideStartFrame } from '../store/useEditorStore'
+import { useEditorStore, getSlideStartFrame } from '../store/useEditorStore'
 import { SplitMode, fitSlidesToNarration, segmentNarration, slidesFromSegments } from '../utils/narrationSync'
 import { FONT_LABELS } from '../renderer/renderSlide'
 import { FONT_CHOICES, FontChoice } from '../types/slide'
@@ -54,7 +54,6 @@ interface Props {
 }
 
 export function VoicePanel({ onOpenCaptions, view, onPickMusic, musicBusy, voicePath: voicePathProp, setVoicePath, projectName, notify }: Props): JSX.Element {
-  const fps = useEditorStore((s) => s.fps)
   const voiceSrc = useEditorStore((s) => s.voiceSrc)
   const voiceVolume = useEditorStore((s) => s.voiceVolume)
   const voiceOffsetSec = useEditorStore((s) => s.voiceOffsetSec)
@@ -347,7 +346,6 @@ export function VoicePanel({ onOpenCaptions, view, onPickMusic, musicBusy, voice
                   step={0.1}
                   value={+voiceOffsetSec.toFixed(3)}
                   onCommit={(n) => st().setVoiceOffsetSec(n)}
-                  
                   title="Negative values skip into the recording"
                 />
               </label>
@@ -518,7 +516,6 @@ export function VoicePanel({ onOpenCaptions, view, onPickMusic, musicBusy, voice
                   step={0.25}
                   value={minSec}
                   onCommit={setMinSec}
-                  
                 />
               </label>
             </div>
@@ -608,7 +605,6 @@ export function VoicePanel({ onOpenCaptions, view, onPickMusic, musicBusy, voice
                   integer
                   value={style.maxWords}
                   onCommit={(n) => st().setCaptionStyle({ maxWords: n })}
-                  
                 />
               </label>
             ) : (
@@ -650,7 +646,6 @@ export function VoicePanel({ onOpenCaptions, view, onPickMusic, musicBusy, voice
             placeholder="Find in captions…"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            
           />
           <div ref={listRef} style={styles.cueList}>
             {shown.map((c) => (
@@ -715,36 +710,6 @@ function Select({
   )
 }
 
-function Slider({
-  label,
-  value,
-  min,
-  max,
-  step,
-  format,
-  onChange
-}: {
-  label: string
-  value: number
-  min: number
-  max: number
-  step: number
-  format: (v: number) => string
-  onChange: (v: number) => void
-}): JSX.Element {
-  return (
-    <div className="row">
-      <span className="row-label" title={label}>
-        {label}
-      </span>
-      <div className="row-value">
-        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} aria-label={label} />
-        <span className="num">{format(value)}</span>
-      </div>
-    </div>
-  )
-}
-
 function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }): JSX.Element {
   const full = value.length === 4 ? `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}` : value
   return (
@@ -766,13 +731,10 @@ const styles: Record<string, React.CSSProperties> = {
     gap: 10,
     overflowY: 'auto'
   },
-  section: { display: 'flex', flexDirection: 'column', gap: 6 },
-  sectionTitle: { fontSize: 12, color: 'var(--text)', fontWeight: 500 },
   label: { fontSize: 12, color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
   field: { display: 'grid', gridTemplateColumns: '82px minmax(0, 1fr)', alignItems: 'center', gap: 8, minHeight: 28, minWidth: 0 },
   grid2: { display: 'flex', flexDirection: 'column', gap: 6 },
   rowBetween: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  valueTag: { fontSize: 11, color: 'var(--text-2)', fontVariantNumeric: 'tabular-nums' },
   cueList: { display: 'flex', flexDirection: 'column', gap: 4 },
   txBox: {
     display: 'flex',

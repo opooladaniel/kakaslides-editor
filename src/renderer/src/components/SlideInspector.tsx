@@ -23,7 +23,6 @@ import {
   ORNAMENTS,
   Ornament,
   PATTERNS,
-  Panel,
   PatternType,
   SLIDE_LAYOUTS,
   STRENGTHS,
@@ -54,7 +53,6 @@ import {
   TextPosition,
   TransitionType,
   defaultAnimationFrames,
-  isHexColor,
   isVideoSrc
 } from '../types/slide'
 import { loadBuiltInSfx, loadCustomSfx, playSlideSfx } from '../utils/sfxEngine'
@@ -92,19 +90,6 @@ const LABELS: Record<string, string> = {
   contain: 'Fit (bars)',
   tile: 'Tile (repeat)',
   ...FONT_LABELS,
-  center: 'Centre',
-  top: 'Top',
-  bottom: 'Bottom',
-  left: 'Left',
-  right: 'Right',
-  single: 'Single',
-  'cols-2': '2 columns',
-  'cols-3': '3 columns',
-  'rows-2': '2 rows',
-  'rows-3': '3 rows',
-  paragraph: 'Paragraph (wall of text)',
-  profile: 'Character card',
-  tierlist: 'Tier list',
   slide: 'Sliding',
   jitter: 'Jitter',
   slow: 'Slow',
@@ -160,12 +145,8 @@ export function SlideInspector(): JSX.Element {
 
   const [overlayError, setOverlayError] = useState<string | null>(null)
   const [tab, setTabState] = useState<InspectorTab>(() => {
-    try {
-      const v = localStorage.getItem(TAB_KEY)
-      return v === 'look' || v === 'motion' ? v : 'text'
-    } catch {
-      return 'text'
-    }
+    const v = localStorage.getItem(TAB_KEY)
+    return v === 'look' || v === 'motion' ? v : 'text'
   })
   const setTab = (t: InspectorTab) => {
     setTabState(t)
@@ -212,10 +193,6 @@ export function SlideInspector(): JSX.Element {
   }
 
   const swapLayers = () => {
-    if (slide.overlaySrc === undefined && isVideoSrc(slide.bgImageSrc)) {
-      setOverlayError('Video can only be on the background layer.')
-      return
-    }
     if (isVideoSrc(slide.bgImageSrc)) {
       setOverlayError('Video can only be on the background layer.')
       return
@@ -1179,7 +1156,6 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--bg-2)'
   },
   rowBetween: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  valueTag: { fontSize: 11, color: 'var(--text-2)', fontVariantNumeric: 'tabular-nums' },
   thumb: {
     width: '100%',
     height: 110,

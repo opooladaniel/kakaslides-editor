@@ -62,7 +62,7 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   encoder: 'auto'
 }
 
-export type ExportPhase = 'checking' | 'audio' | 'rendering' | 'finishing'
+export type ExportPhase = 'checking' | 'rendering' | 'finishing'
 
 export interface ExportProgress {
   phase: ExportPhase

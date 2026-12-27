@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Slide, normalizeSlides } from '../src/renderer/src/types/slide'
 import { OverlayLayer, newImageLayer, newTextLayer, normalizeLayers } from '../src/renderer/src/types/layer'
 import { pathToMediaUrl } from '../src/renderer/src/utils/mediaUrl'
-import { applyLook, hasLook, lookFields, lookPatch, savedLookOf } from '../src/renderer/src/utils/looks'
+import { hasLook, lookFields, lookPatch, savedLookOf } from '../src/renderer/src/utils/looks'
 import {
   BrandKit,
   DEFAULT_BRAND,
@@ -96,7 +96,7 @@ test('a saved look keeps how a slide looks, not its words, length, sound, transi
 test('applying a look changes the look only, and clears look settings the look does not have', () => {
   const target = slide({ id: 't', text: 'Keep me', durationFrames: 12, subtext: 'keep', sfx: 'ding', transition: 'flash', transitionFrames: 4, bgImageSrc: 'media://local?path=%2Fmine.png', letterbox: true, textGlow: true, font: 'pixel' })
   const look = savedLookOf(styled())
-  const next = applyLook(target, look)
+  const next: Slide = { ...target, ...lookPatch(target, look) }
   // untouched
   for (const k of ['id', 'text', 'durationFrames', 'subtext', 'sfx', 'transition', 'transitionFrames', 'bgImageSrc'] as const) assert.deepEqual(next[k], target[k], k)
   assert.equal(next.layout, undefined)
@@ -107,8 +107,8 @@ test('applying a look changes the look only, and clears look settings the look d
   assert.equal(next.font, 'gothic')
   assert.equal(next.vignette, true)
   // settings the look doesn't have are gone, so the slide matches it exactly
-  assert.equal('letterbox' in next, false)
-  assert.equal('textGlow' in next, false)
+  assert.equal(next.letterbox, undefined)
+  assert.equal(next.textGlow, undefined)
   assert.deepEqual(savedLookOf(next), look)
   assert.equal(hasLook(next, look), true)
   assert.equal(hasLook(target, look), false)

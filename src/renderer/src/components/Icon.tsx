@@ -159,20 +159,6 @@ const P: Record<string, JSX.Element> = {
       <line x1="12" x2="12" y1="15" y2="3" />
     </>
   ),
-  menu: (
-    <>
-      <line x1="4" x2="20" y1="6" y2="6" />
-      <line x1="4" x2="20" y1="12" y2="12" />
-      <line x1="4" x2="20" y1="18" y2="18" />
-    </>
-  ),
-  more: (
-    <>
-      <circle cx="12" cy="12" r="1" />
-      <circle cx="19" cy="12" r="1" />
-      <circle cx="5" cy="12" r="1" />
-    </>
-  ),
   x: (
     <>
       <path d="M18 6 6 18" />
@@ -219,29 +205,10 @@ const P: Record<string, JSX.Element> = {
       <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
     </>
   ),
-  'volume-off': (
-    <>
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <line x1="22" x2="16" y1="9" y2="15" />
-      <line x1="16" x2="22" y1="9" y2="15" />
-    </>
-  ),
   sparkles: (
     <>
       <path d="M9.94 14.06 8 20l-1.94-5.94L0 12l6.06-1.94L8 4l1.94 6.06L16 12z" transform="translate(2 -1) scale(0.9)" />
       <path d="M20 3v4M22 5h-4" />
-    </>
-  ),
-  code: (
-    <>
-      <polyline points="16 18 22 12 16 6" />
-      <polyline points="8 6 2 12 8 18" />
-    </>
-  ),
-  eye: (
-    <>
-      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
     </>
   ),
   'arrow-left': <path d="m12 19-7-7 7-7M19 12H5" />,
@@ -277,14 +244,12 @@ const P: Record<string, JSX.Element> = {
       <path d="m15 5 4 4" />
     </>
   ),
-  bookmark: <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />,
   alert: (
     <>
       <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
       <path d="M12 9v4M12 17h.01" />
     </>
   ),
-  check: <path d="M20 6 9 17l-5-5" />,
   upload: (
     <>
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

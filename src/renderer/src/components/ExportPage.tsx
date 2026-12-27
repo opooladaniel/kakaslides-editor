@@ -143,7 +143,6 @@ export function ExportPage(p: Props): JSX.Element {
   } else if (range === 'each') {
     what = `${slides.length} files, one per slide`
   }
-  // Presets: the built-in ones, then your own
   const allPresets = [...BUILT_IN_PRESETS, ...p.presets]
   const presetId = matchingPreset(allPresets, settings, p.shape)
   const current = allPresets.find((x) => x.id === presetId)

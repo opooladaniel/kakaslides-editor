@@ -64,13 +64,6 @@ export function lookPatch(slide: Slide, look: SlideLook): Partial<Slide> {
   return patch as Partial<Slide>
 }
 
-/** `slide` wearing `look` (a clean copy with no empty fields) */
-export function applyLook(slide: Slide, look: SlideLook): Slide {
-  const next: Record<string, unknown> = { ...slide, ...lookPatch(slide, look) }
-  for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k]
-  return next as unknown as Slide
-}
-
 /** True when the slide already looks like `look` */
 export function hasLook(slide: Slide, look: SlideLook): boolean {
   const patch = lookPatch(slide, look) as Record<string, unknown>

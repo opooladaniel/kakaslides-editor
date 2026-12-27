@@ -68,12 +68,8 @@ function describe(target: EventTarget | null): string {
 
 const NAMED_KEYS = new Set(['Enter', 'Escape', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', ' ', 'F11'])
 
-let installed = false
-
 /** Starts recording the trail and catching errors. Call once at start-up. */
 export function installCrashLog(): void {
-  if (installed || typeof window === 'undefined') return
-  installed = true
   window.addEventListener('click', (e) => crumb(`click ${describe(e.target)}`), true)
   window.addEventListener('change', (e) => crumb(`change ${describe(e.target)}`), true)
   window.addEventListener(

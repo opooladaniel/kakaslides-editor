@@ -68,12 +68,8 @@ export interface MotionContext {
   t: number
   /** 0..1 through the layer */
   p: number
-  /** Layer length in (speed-scaled) seconds */
-  dur: number
   W: number
   H: number
-  /** Short side, for sizes that keep their proportions in 9:16 */
-  S: number
   cx: number
   cy: number
   /** Radius in px (size × short side × scale) */
@@ -123,10 +119,8 @@ export function drawMotion(
     layer,
     t: (local / fps) * speed,
     p: layer.duration > 1 ? local / (layer.duration - 1) : 1,
-    dur: (layer.duration / fps) * speed,
     W,
     H,
-    S,
     cx: tf.x * W,
     cy: tf.y * H,
     R: (layer.size ?? preset.size) * S * tf.scale,
@@ -818,8 +812,7 @@ const bars: Drawer = (m, base) => {
   for (let i = 0; i < n; i++) {
     const start = 0.04 + rnd(seed, i, 1) * 0.25
     const k = clamp01((p - start) / 0.12)
-    // drop with a small bounce
-    const e = k < 1 ? 1 - Math.pow(1 - k, 2) * Math.cos(k * 9) * 0.0 - Math.pow(1 - k, 3) : 1
+    const e = easeOut(k)
     const y = lerp(-H, 0, e)
     const x = gap * (i + 0.5) - bw / 2
     const g = ctx.createLinearGradient(x, 0, x + bw, 0)

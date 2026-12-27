@@ -102,7 +102,6 @@ async function unpackEmbedded(data: Record<string, unknown>): Promise<Record<str
   const packed = data.embedded
   if (!isPlainObject(packed)) return data
   const { embedded: _drop, ...rest } = data
-  void _drop
   const dir = path.join(libraryDir(), 'library-media')
   const map = new Map<string, string>()
   let total = 0

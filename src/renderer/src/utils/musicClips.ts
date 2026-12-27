@@ -51,8 +51,6 @@ export function withSongTempo(clips: MusicClip[], src: string, tempo: SongTempo 
   return clips.map((c) => {
     if (c.src !== src) return c
     const { bpm: _b, bpmOffsetSec: _o, ...rest } = c
-    void _b
-    void _o
     return tempo && validBpm(tempo.bpm) ? { ...rest, bpm: Math.round(tempo.bpm * 100) / 100, bpmOffsetSec: Math.max(0, tempo.offsetSec || 0) } : rest
   })
 }

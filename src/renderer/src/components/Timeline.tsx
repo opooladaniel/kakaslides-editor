@@ -49,7 +49,6 @@ export function Timeline(): JSX.Element {
   const slides = useEditorStore((s) => s.slides)
   const currentFrame = useEditorStore((s) => s.currentFrame)
   const selectedSlideId = useEditorStore((s) => s.selectedSlideId)
-  const isPlaying = useEditorStore((s) => s.isPlaying)
   const fps = useEditorStore((s) => s.fps)
   const aspect = useEditorStore((s) => s.aspect)
   const musicClips = useEditorStore((s) => s.musicClips)
@@ -80,15 +79,11 @@ export function Timeline(): JSX.Element {
       alive = false
     }
   }, [voiceSrc])
-  const loop = useEditorStore((s) => s.loop)
-  const setLoop = useEditorStore((s) => s.setLoop)
   const fitSlidesToBeats = useEditorStore((s) => s.fitSlidesToBeats)
 
   const setCurrentFrame = useEditorStore((s) => s.setCurrentFrame)
   const selectSlide = useEditorStore((s) => s.selectSlide)
   const updateSlide = useEditorStore((s) => s.updateSlide)
-  const togglePlay = useEditorStore((s) => s.togglePlay)
-  const stepFrame = useEditorStore((s) => s.stepFrame)
   const splitSlideAtPlayhead = useEditorStore((s) => s.splitSlideAtPlayhead)
 
   // Waveform, beats and length of every music file on the timeline (by file)
@@ -196,8 +191,7 @@ export function Timeline(): JSX.Element {
     storeTempo(c.src, { bpm: beatTempo.bpm, offsetSec: t })
   }
   const audioFrames = musicEndFrame(shownClips)
-  // Show the whole song even when the slides are shorter, so you can see where the beats go
-  // Show the whole song / narration even when the slides are shorter
+  // Show the whole song / narration even when the slides are shorter, so you can see where the beats go
   const voiceFrames = voice ? Math.round((voice.durationSec + voiceOffsetSec) * fps) : 0
   const captionFrames = captions.length ? Math.round((captions[captions.length - 1].end + voiceOffsetSec) * fps) : 0
   const viewFrames = Math.max(totalFrames, audioFrames, voiceFrames, captionFrames)
@@ -938,15 +932,5 @@ const beatItem: React.CSSProperties = {
   borderRadius: 4,
   cursor: 'pointer',
   textAlign: 'left',
-  fontSize: 12
-}
-
-const btnStyle: React.CSSProperties = {
-  padding: '4px 10px',
-  background: 'var(--bg-3)',
-  color: 'var(--text)',
-  border: 'none',
-  borderRadius: 'var(--radius)',
-  cursor: 'pointer',
   fontSize: 12
 }

@@ -24,9 +24,6 @@ const PRESETS: SlidePreset[] = ['black', 'red', 'white', 'scene']
 const QUICK_FRAMES = [3, 4, 6, 12, 30, 60]
 const MIXED = '__mixed__'
 
-// The list of what counts as a slide's look lives in utils/looks.ts (shared with saved looks)
-export { lookFields }
-
 /** Edits several selected slides at once (Ctrl/Shift-click on the timeline). */
 export function MultiSlidePanel(): JSX.Element {
   const slides = useEditorStore((s) => s.slides)

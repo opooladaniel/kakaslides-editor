@@ -93,7 +93,6 @@ export function SlideThumb({ slide, aspect, height }: { slide: Slide; aspect: As
       clearTimeout(t)
       set?.delete(fn)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
   if (!url) return null

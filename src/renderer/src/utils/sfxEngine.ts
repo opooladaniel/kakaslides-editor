@@ -28,10 +28,6 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-
-/**
- * Schedules a synthesized Shaft-style SFX at `startTime` on any AudioContext or OfflineAudioContext.
- */
 export interface SfxParams {
   /** Length of stretchable effects (typing) in seconds */
   durationSec?: number
@@ -105,10 +101,6 @@ export function loadCustomSfx(src: string): Promise<AudioBuffer | null> {
   return job
 }
 
-/** Length of a loaded custom sound, or null while it isn't loaded */
-export function customSfxDuration(src: string): number | null {
-  return customBuffers.get(src)?.duration ?? null
-}
 
 /** Loads every sound the slides use, so playback and export never wait or skip one. */
 export async function preloadSfx(slides: Slide[]): Promise<void> {
