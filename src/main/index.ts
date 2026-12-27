@@ -9,6 +9,8 @@ import { registerLibraryHandlers } from './userLibrary'
 import { registerRecentHandlers, registerSettingsHandlers } from './settings'
 import { registerAppInfoHandlers } from './appInfo'
 import { registerMediaToolHandlers } from './mediaTools'
+import { currentTheme, registerThemeHandlers, themeArgument } from './theme'
+import { themeWindowBg } from '../shared/theme'
 
 // Errors and native crashes go to a log file on this computer (see crashLog.ts)
 initCrashLog()
@@ -42,7 +44,7 @@ function createWindow(): void {
     minWidth: 960,
     // A 1366×768 laptop at 125% scaling is only 614 high: the window must still fit on it
     minHeight: 600,
-    backgroundColor: '#161616',
+    backgroundColor: themeWindowBg(currentTheme()),
     // Window and taskbar icon. Found from this file (out/main), so it is the same picture in the
     // installed app, in `npm run dev` and when a test script starts the app.
     icon: join(__dirname, '../../resources/icon.png'),
@@ -50,6 +52,7 @@ function createWindow(): void {
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
+      additionalArguments: [themeArgument()],
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false
@@ -185,6 +188,7 @@ app.whenReady().then(() => {
   registerRecentHandlers()
   registerAppInfoHandlers()
   registerMediaToolHandlers()
+  registerThemeHandlers()
 
   createWindow()
 

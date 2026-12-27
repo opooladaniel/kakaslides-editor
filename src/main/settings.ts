@@ -16,7 +16,7 @@ export function dataDir(): string {
   return process.env['KAKA_SETTINGS_DIR'] || app.getPath('userData')
 }
 
-function settingsFile(): string {
+export function settingsFile(): string {
   return path.join(dataDir(), 'settings.json')
 }
 

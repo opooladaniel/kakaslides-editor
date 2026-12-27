@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
+import { themeOf, type ThemeName } from '../shared/theme'
 
 export interface ExportBeginRequest {
   fps: number
@@ -153,6 +154,41 @@ contextBridge.exposeInMainWorld('projectApi', {
   }
 })
 
+/**
+ * The interface theme goes onto <html> as data-theme (see assets/themes.css). It is put there here,
+ * before the page's own scripts and before anything is drawn, so the window never shows one
+ * theme and then another.
+ *
+ * Which theme: the main process read the choice from the settings file before it made the window
+ * and passed it on the command line (--kaka-theme=, see main/theme.ts). A theme chosen since then
+ * is kept for this window in sessionStorage, so a reload of the page comes back in it too.
+ */
+const THEME_ARG = '--kaka-theme='
+const THEME_KEY = 'kaka.theme'
+function themeAtStart(): ThemeName {
+  try {
+    const chosen = window.sessionStorage.getItem(THEME_KEY)
+    if (chosen) return themeOf(chosen)
+  } catch {
+    /* no storage for this page: the launch value */
+  }
+  return themeOf(process.argv.find((a) => a.startsWith(THEME_ARG))?.slice(THEME_ARG.length))
+}
+function showTheme(name: ThemeName): void {
+  const put = (): boolean => {
+    if (!document.documentElement) return false
+    document.documentElement.dataset.theme = name
+    return true
+  }
+  if (put()) return
+  // This script runs before the page has its <html> element: wait for it, which is still before the first paint
+  const seen = new MutationObserver(() => {
+    if (put()) seen.disconnect()
+  })
+  seen.observe(document, { childList: true })
+}
+showTheme(themeAtStart())
+
 contextBridge.exposeInMainWorld('appApi', {
   setDirty: (dirty: boolean): void => ipcRenderer.send('app:setDirty', dirty),
   /** Version numbers for the About box, and whether this build has an address to check for updates */
@@ -162,6 +198,17 @@ contextBridge.exposeInMainWorld('appApi', {
   openExternal: (url: string): void => ipcRenderer.send('app:openExternal', url),
   /** Interface size: 1 = 100% */
   setZoom: (factor: number): void => webFrame.setZoomFactor(Math.max(0.8, Math.min(1.6, Number(factor) || 1))),
+  /** Interface theme: changes the colours now, and tells the main process so the window behind the page matches */
+  setTheme: (name: string): void => {
+    const theme = themeOf(name)
+    showTheme(theme)
+    try {
+      window.sessionStorage.setItem(THEME_KEY, theme)
+    } catch {
+      /* a reload would come back in the launch theme, then be corrected once the settings are read */
+    }
+    ipcRenderer.send('theme:set', theme)
+  },
   /** A project's files on disk: which are there, finding moved ones, copying them next to the project */
   checkMedia: (paths: string[]): Promise<Record<string, boolean>> => ipcRenderer.invoke('media:check', paths),
   findMediaInFolder: (names: string[]): Promise<{ dir: string; found: Record<string, string> } | null> => ipcRenderer.invoke('media:findInFolder', names),

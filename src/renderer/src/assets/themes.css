@@ -1,0 +1,194 @@
+/*
+ * Interface themes: Dark (the default, defined in main.css), Light and Blue.
+ *
+ * A theme changes the app around your slides and nothing else. The preview, the thumbnails and
+ * every exported file are drawn from the slides alone and never read these values.
+ *
+ * The theme's name is on <html> as data-theme, put there by the preload script before the first
+ * paint (see src/preload/index.ts and src/shared/theme.ts, which repeats each --bg-0 for the window).
+ *
+ * The first block names the colours that used to be written out in components, with the values
+ * they had, so Dark looks exactly as it did. Each theme then gives its own.
+ */
+:root {
+  /* highlights, hairlines and selection washes: rgba(var(--tint), alpha) */
+  --tint: 255, 255, 255;
+  /* text on the one bright button */
+  --on-accent: #161616;
+  --primary-hover: #ffffff;
+  --focus-line: #8c8c8c;
+  --check: #d6d6d6;
+  --scroll: #333;
+  --scroll-hover: #474747;
+  /* shadows under menus and dialogs are black in every theme; this is how strong they are */
+  --shadow-k: 1;
+  --scrim: rgba(8, 8, 8, 0.72);
+  --drop-scrim: rgba(10, 10, 12, 0.78);
+  --warn-bg: #2a2619;
+  --warn-text: #e6d3a6;
+  --danger-bg: #2e1c1b;
+  --danger-text: #f0b8b2;
+  --script-warn-bg: #2a2416;
+  --script-warn-text: #f1d39b;
+  /* timeline: music and layer clips, keyframes, waveforms */
+  --clip-music: #232323;
+  --clip-music-on: #333333;
+  --clip-layer: #2c2c2c;
+  --clip-layer-on: #3d3d3d;
+  --key: #d8d8d8;
+  --wave-voice: rgba(225, 225, 225, 0.62);
+  --wave-music: rgba(190, 190, 190, 0.36);
+  --fade-shade: rgba(0, 0, 0, 0.45);
+  /* the small name tag on a music clip */
+  --pill-bg: rgba(0, 0, 0, 0.62);
+  --pill-text: #e8e8e8;
+  /* the frame around the selected slide on the timeline, and around the other slides selected with it */
+  --clip-ring: inset 0 0 0 2px var(--accent);
+  --clip-ring-also: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+  /* drawn over the slide itself in the preview (the frame of a selected layer): the same in every theme */
+  --on-slide: #e8e8e8;
+}
+
+/*
+ * Light. Still neutral grey with no cast, so it does not tint how a slide looks. Panels are the
+ * lightest surface; the stage and the timeline lanes sit a step darker so a white card keeps its
+ * edge; fields and buttons are filled a little darker than the panel they sit on. Selection and
+ * focus are near-black.
+ */
+:root[data-theme='light'] {
+  --bg-0: #dadada;
+  --bg-1: #f4f4f4;
+  --bg-2: #e8e8e8;
+  --bg-3: #dddddd;
+  --bg-4: #cbcbcb;
+  --line: #dedede;
+  --line-2: #b9b9b9;
+  --text: #1a1a1a;
+  --text-2: #474747;
+  --text-3: #5c5c5c;
+  --accent: #1a1a1a;
+  --accent-weak: rgba(0, 0, 0, 0.07);
+  --accent-ink: #ffffff;
+  --now: #d42820;
+  --danger: #b3241c;
+  --danger-weak: rgba(179, 36, 28, 0.1);
+  --warn: #7a5600;
+  --warn-weak: rgba(122, 86, 0, 0.12);
+
+  --tint: 0, 0, 0;
+  --on-accent: #ffffff;
+  --primary-hover: #000000;
+  --focus-line: #6e6e6e;
+  --check: #2b2b2b;
+  --scroll: #bdbdbd;
+  --scroll-hover: #a3a3a3;
+  --shadow-k: 0.4;
+  --scrim: rgba(40, 40, 40, 0.5);
+  --drop-scrim: rgba(60, 60, 60, 0.55);
+  --warn-bg: #f3e7c9;
+  --warn-text: #5c4100;
+  --danger-bg: #f6dedc;
+  --danger-text: #7d1711;
+  --script-warn-bg: #f3e7c9;
+  --script-warn-text: #5c4100;
+  --clip-music: #ececec;
+  --clip-music-on: #fafafa;
+  --clip-layer: #efefef;
+  --clip-layer-on: #fcfcfc;
+  --key: #3a3a3a;
+  --wave-voice: rgba(40, 40, 40, 0.6);
+  --wave-music: rgba(40, 40, 40, 0.42);
+  --fade-shade: rgba(0, 0, 0, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.82);
+  --pill-text: #1a1a1a;
+  /* a dark frame with a white line inside it: shows on a black card and on a white one */
+  --clip-ring: inset 0 0 0 2px #1a1a1a, inset 0 0 0 3.5px #ffffff;
+  --clip-ring-also: inset 0 0 0 2px rgba(26, 26, 26, 0.6), inset 0 0 0 3.5px rgba(255, 255, 255, 0.7);
+  color-scheme: light;
+}
+
+/*
+ * Blue. Navy surfaces that get brighter as they come forward, with pale ice for text, selection
+ * and the one bright button. Red still means "now" only, a little brighter here so the playhead
+ * stands clear of the blue.
+ */
+:root[data-theme='blue'] {
+  --bg-0: #0b1c5c;
+  --bg-1: #102a7c;
+  --bg-2: #143596;
+  --bg-3: #1a42ac;
+  --bg-4: #2a57c6;
+  --line: #1a3c9c;
+  --line-2: #3463cf;
+  --text: #f1f8fb;
+  --text-2: #c4d6f4;
+  --text-3: #a9c1ee;
+  --accent: #d7ecf4;
+  --accent-weak: rgba(215, 236, 244, 0.1);
+  --accent-ink: #0a0b0f;
+  --now: #ff5a4e;
+  --danger: #ffaba3;
+  --danger-weak: rgba(255, 171, 163, 0.14);
+  --warn: #f0d08a;
+  --warn-weak: rgba(240, 208, 138, 0.14);
+
+  --tint: 215, 236, 244;
+  --on-accent: #0a0b0f;
+  --primary-hover: #ffffff;
+  --focus-line: #7fa3e6;
+  --check: #d7ecf4;
+  --scroll: #2a57c6;
+  --scroll-hover: #4577d2;
+  --scrim: rgba(5, 12, 40, 0.72);
+  --drop-scrim: rgba(6, 14, 48, 0.8);
+  --warn-bg: #40391c;
+  --warn-text: #f6e0aa;
+  --danger-bg: #4d1d26;
+  --danger-text: #ffd0cb;
+  --script-warn-bg: #40391c;
+  --script-warn-text: #f6e0aa;
+  --clip-music: #143596;
+  --clip-music-on: #1a42ac;
+  --clip-layer: #1a42ac;
+  --clip-layer-on: #2a57c6;
+  --key: #d7ecf4;
+  --wave-voice: rgba(215, 236, 244, 0.7);
+  --wave-music: rgba(215, 236, 244, 0.42);
+  --fade-shade: rgba(5, 10, 35, 0.5);
+  --pill-bg: rgba(5, 10, 35, 0.66);
+  --pill-text: #f1f8fb;
+  --clip-ring: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px #0a0b0f;
+  --clip-ring-also: inset 0 0 0 2px rgba(215, 236, 244, 0.5), inset 0 0 0 3.5px rgba(10, 11, 15, 0.7);
+  color-scheme: dark;
+}
+
+/* The edge of a switched-on button: main.css draws it white, which only shows on a dark surface */
+:root[data-theme='light'] .btn.is-on,
+:root[data-theme='blue'] .btn.is-on {
+  box-shadow: inset 0 0 0 1px rgba(var(--tint), 0.16);
+}
+
+/*
+ * Blue only: the system draws an empty tick box and an empty slider track in dark grey, which
+ * looks muddy on navy. Draw them from the theme instead. (Dark and Light keep the system's.)
+ */
+:root[data-theme='blue'] input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  background: var(--bg-2);
+}
+:root[data-theme='blue'] input[type='checkbox']:hover {
+  border-color: var(--focus-line);
+}
+:root[data-theme='blue'] input[type='checkbox']:checked {
+  border-color: var(--accent);
+  /* the tick is --on-accent (#0a0b0f) */
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4 5.9 10 11 4.3' fill='none' stroke='%230a0b0f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 12px 12px no-repeat;
+}
+:root[data-theme='blue'] input[type='checkbox']:disabled {
+  opacity: 0.45;
+}

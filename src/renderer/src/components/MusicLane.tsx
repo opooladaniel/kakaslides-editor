@@ -3,6 +3,7 @@ import { useEditorStore } from '../store/useEditorStore'
 import { WaveformData } from '../utils/audioWaveform'
 import { MusicClip, clipFadeGain, musicClipEnd, musicClipName, packMusicRows } from '../utils/musicClips'
 import { Icon } from './Icon'
+import { themeValue, useThemeName } from '../utils/theme'
 
 const ROW_H = 36
 const EDGE_PX = 6
@@ -150,8 +151,8 @@ export function MusicLane({ clips, waveforms, beats, ppf, fps, frameFromClientX 
               height: ROW_H - 2,
               boxSizing: 'border-box',
               borderRadius: 3,
-              background: sel ? '#333333' : '#232323',
-              boxShadow: sel ? 'inset 0 0 0 1.5px var(--accent)' : 'inset 0 0 0 1px rgba(255,255,255,0.08)',
+              background: sel ? 'var(--clip-music-on)' : 'var(--clip-music)',
+              boxShadow: sel ? 'inset 0 0 0 1.5px var(--accent)' : 'inset 0 0 0 1px rgba(var(--tint), 0.08)',
               overflow: 'hidden',
               cursor: 'grab',
               userSelect: 'none',
@@ -169,8 +170,8 @@ export function MusicLane({ clips, waveforms, beats, ppf, fps, frameFromClientX 
               </span>
             )}
             {/* trim edges */}
-            <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: EDGE_PX, cursor: 'ew-resize', background: sel ? 'rgba(255,255,255,0.35)' : 'transparent' }} />
-            <span style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: EDGE_PX, cursor: 'ew-resize', background: sel ? 'rgba(255,255,255,0.35)' : 'transparent' }} />
+            <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: EDGE_PX, cursor: 'ew-resize', background: sel ? 'rgba(var(--tint), 0.35)' : 'transparent' }} />
+            <span style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: EDGE_PX, cursor: 'ew-resize', background: sel ? 'rgba(var(--tint), 0.35)' : 'transparent' }} />
           </div>
         )
       })}
@@ -181,6 +182,7 @@ export function MusicLane({ clips, waveforms, beats, ppf, fps, frameFromClientX 
 /** One clip's picture: the waveform (scaled by the clip's volume and fades), its beats and the fade curves */
 function ClipWave({ clip, waveform, beats, widthPx, fps }: { clip: MusicClip; waveform: WaveformData | null; beats?: number[]; widthPx: number; fps: number }): JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
+  const theme = useThemeName()
   const H = ROW_H - 2
   useEffect(() => {
     const canvas = ref.current
@@ -195,7 +197,7 @@ function ClipWave({ clip, waveform, beats, widthPx, fps }: { clip: MusicClip; wa
 
     if (waveform && waveform.durationSec > 0) {
       const buckets = waveform.peaks.length
-      ctx.fillStyle = 'rgba(190, 190, 190, 0.36)'
+      ctx.fillStyle = themeValue('--wave-music')
       // One column per canvas pixel; take the max of every bucket it covers so peaks never alias away
       for (let x = 0; x < width; x++) {
         const t0 = clip.offsetSec + (x * framesPerPx) / fps
@@ -211,7 +213,7 @@ function ClipWave({ clip, waveform, beats, widthPx, fps }: { clip: MusicClip; wa
     }
 
     if (beats?.length) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)'
+      ctx.fillStyle = `rgba(${themeValue('--tint')}, 0.24)`
       for (const b of beats) ctx.fillRect(Math.round((b - clip.start) / framesPerPx), 0, 1, H)
     }
 
@@ -223,7 +225,7 @@ function ClipWave({ clip, waveform, beats, widthPx, fps }: { clip: MusicClip; wa
       for (let x = fromPx; x <= toPx; x++) ctx.lineTo(x, H - 1 - clipFadeGain(clip, clip.start + Math.min(clip.duration - 1e-6, x * framesPerPx)) * (H - 2))
       ctx.lineTo(toPx, 0)
       ctx.closePath()
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
+      ctx.fillStyle = themeValue('--fade-shade')
       ctx.fill()
       ctx.beginPath()
       for (let x = fromPx; x <= toPx; x++) {
@@ -231,13 +233,13 @@ function ClipWave({ clip, waveform, beats, widthPx, fps }: { clip: MusicClip; wa
         if (x === fromPx) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
       }
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)'
+      ctx.strokeStyle = `rgba(${themeValue('--tint')}, 0.7)`
       ctx.lineWidth = 1
       ctx.stroke()
     }
     if (clip.fadeIn > 0) drawFade(0, Math.min(width, Math.round(clip.fadeIn / framesPerPx)))
     if (clip.fadeOut > 0) drawFade(Math.max(0, Math.round((clip.duration - clip.fadeOut) / framesPerPx)), width)
-  }, [clip, waveform, beats, widthPx, fps, H])
+  }, [clip, waveform, beats, widthPx, fps, H, theme])
 
   return <canvas ref={ref} style={{ position: 'absolute', left: 0, top: 0, width: widthPx, height: H, display: 'block', pointerEvents: 'none' }} />
 }
@@ -255,8 +257,8 @@ const label: React.CSSProperties = {
   height: 15,
   padding: '0 4px',
   borderRadius: 3,
-  background: 'rgba(0,0,0,0.62)',
-  color: '#e8e8e8',
+  background: 'var(--pill-bg)',
+  color: 'var(--pill-text)',
   fontSize: 10,
   whiteSpace: 'nowrap',
   overflow: 'hidden',

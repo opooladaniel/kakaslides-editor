@@ -49,6 +49,7 @@ The installer is not code-signed, so Windows SmartScreen warns on first run ("Mo
 | `npm run e2e:files` | Opens a project whose pictures and sounds moved, finds one by hand and the rest by folder, collects everything into the project folder, and opens a copy of that folder elsewhere |
 | `npm run e2e:startup` | The start screen, recent projects, earlier versions kept at each save, the shortcut list, About and the update check (against a local test address), and the interface size |
 | `npm run e2e:tempo` | Two songs at 120 and 150 BPM: the steady BPM grid measures each for itself and each keeps its own tempo |
+| `npm run e2e:themes` | The three interface themes: the Theme row changes the colours at once, the choice is remembered, a reload and the next launch come up in it from the first frame, Dark is unchanged, and the preview is the same picture in each |
 | `npm run smoke:packaged` | After `build:win` / `build:linux`: starts the packaged app, exports an MP4 from the Export page, transcribes a recording, and checks the result and the error log |
 | `npm run e2e:hwfallback` | Pretends the graphics card's encoder breaks mid-export and checks the export is redone with the software encoder |
 | `npm run chaos` | Uses the app at random for 10 minutes the way a careless user would, and reports anything that crashes, freezes or gets corrupted (see below) |

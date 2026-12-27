@@ -46,7 +46,7 @@ export function Modal({ title, onClose, width = 520, testId, footer, children }:
 }
 
 const styles: Record<string, CSSProperties> = {
-  scrim: { position: 'fixed', inset: 0, zIndex: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'rgba(8, 8, 8, 0.72)' },
+  scrim: { position: 'fixed', inset: 0, zIndex: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'var(--scrim)' },
   box: {
     maxHeight: '100%',
     display: 'flex',
@@ -54,7 +54,7 @@ const styles: Record<string, CSSProperties> = {
     background: 'var(--bg-1)',
     border: '1px solid var(--line-2)',
     borderRadius: 'var(--radius-lg)',
-    boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+    boxShadow: '0 24px 64px rgb(0 0 0 / calc(0.6 * var(--shadow-k)))',
     outline: 'none'
   },
   head: { flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '14px 14px 10px 20px' },

@@ -716,7 +716,7 @@ export function Timeline(): JSX.Element {
                   right: 0,
                   top: 0,
                   bottom: 0,
-                  background: 'repeating-linear-gradient(135deg, rgba(255,255,255,0.07) 0 6px, transparent 6px 12px)',
+                  background: 'repeating-linear-gradient(135deg, rgba(var(--tint), 0.07) 0 6px, transparent 6px 12px)',
                   borderLeft: '1px solid var(--text-3)',
                   pointerEvents: 'none',
                   zIndex: 1
@@ -927,7 +927,7 @@ const beatPopover: React.CSSProperties = {
   background: 'var(--bg-2)',
   border: '1px solid var(--line-2)',
   borderRadius: 'var(--radius-lg)',
-  boxShadow: '0 10px 28px rgba(0,0,0,0.5)'
+  boxShadow: '0 10px 28px rgb(0 0 0 / calc(0.5 * var(--shadow-k)))'
 }
 
 const beatItem: React.CSSProperties = {

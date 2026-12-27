@@ -141,8 +141,8 @@ export const LayerLane = memo(function LayerLane({ ppf, frameFromClientX }: { pp
               height: ROW_H - 3,
               boxSizing: 'border-box',
               borderRadius: 3,
-              background: sel ? '#3d3d3d' : '#2c2c2c',
-              boxShadow: sel ? 'inset 0 0 0 1.5px var(--accent)' : 'inset 0 0 0 1px rgba(255,255,255,0.06)',
+              background: sel ? 'var(--clip-layer-on)' : 'var(--clip-layer)',
+              boxShadow: sel ? 'inset 0 0 0 1.5px var(--accent)' : 'inset 0 0 0 1px rgba(var(--tint), 0.06)',
               color: 'var(--text)',
               fontSize: 11,
               lineHeight: `${ROW_H - 5}px`,
@@ -189,7 +189,7 @@ function KeyframeDot({ layerId, layerStart, frame, ppf }: { layerId: string; lay
         width: 8,
         height: 8,
         transform: 'rotate(45deg)',
-        background: here ? 'var(--now)' : '#d8d8d8',
+        background: here ? 'var(--now)' : 'var(--key)',
         border: '1px solid rgba(0,0,0,0.55)',
         cursor: 'pointer'
       }}

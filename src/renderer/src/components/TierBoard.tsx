@@ -310,7 +310,7 @@ const styles: Record<string, React.CSSProperties> = {
     position: 'relative',
     border: '1px solid transparent'
   },
-  itemSelected: { border: '1px solid rgba(255,255,255,0.6)', background: 'var(--accent-weak)' },
+  itemSelected: { border: '1px solid rgba(var(--tint), 0.6)', background: 'var(--accent-weak)' },
   insertBefore: { boxShadow: '-3px 0 0 0 var(--accent)' },
   insertAfter: { boxShadow: '3px 0 0 0 var(--accent)' },
   thumb: { width: 52, height: 52, objectFit: 'cover', borderRadius: 5, display: 'block', pointerEvents: 'none' },

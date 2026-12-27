@@ -50,6 +50,7 @@ import { YOUTUBE_LUFS } from './utils/loudness'
 import { collectMediaPaths, countMediaUses, replaceMediaPaths } from './utils/mediaRefs'
 import { MissingFile, MissingFilesDialog } from './components/MissingFilesDialog'
 import { formatBytes } from '../../shared/exportEstimate'
+import { THEMES, themeOf, type ThemeName } from './utils/theme'
 import { StartScreen, RecentProject } from './components/StartScreen'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import { AboutDialog } from './components/AboutDialog'
@@ -672,6 +673,8 @@ export function App(): JSX.Element {
     const v = useSettingsStore.getState().values
     const scale = Number(v['uiScale'])
     if (scale >= 0.8 && scale <= 1.6 && scale !== 1) window.appApi.setZoom?.(scale)
+    // Already on screen since before the first paint (see the preload script); this only matters if the two ever disagree
+    if (themeOf(v['theme']) !== themeOf(document.documentElement.dataset.theme)) window.appApi.setTheme?.(themeOf(v['theme']))
     if (v['showStart'] !== false && !openedSomething.current && !localStorage.getItem(RECOVERY_KEY)) openStart(true)
     // A newer version? Asked at most once a day, and only when this build has an address to ask
     void (async () => {
@@ -705,6 +708,12 @@ export function App(): JSX.Element {
   const setUiScale = (v: number) => {
     window.appApi.setZoom?.(v)
     putSetting('uiScale', v === 1 ? null : v)
+  }
+  const theme = themeOf(remembered['theme'])
+  const setTheme = (name: ThemeName) => {
+    // Colours first, then the setting: whatever redraws because the setting changed reads the new colours
+    window.appApi.setTheme?.(name)
+    putSetting('theme', name === 'dark' ? null : name)
   }
   const startFromTemplate = (id: string) => {
     if (!handleNew()) return
@@ -1513,6 +1522,16 @@ export function App(): JSX.Element {
                     ))}
                   </span>
                 </div>
+                <div style={{ ...styles.menuRow, cursor: 'default' }} title="The colours of the app around your slides. The preview and the exported video stay as they are.">
+                  <span>Theme</span>
+                  <span className="seg" data-testid="ui-theme">
+                    {THEMES.map((t) => (
+                      <button key={t.id} className={theme === t.id ? 'is-on' : ''} aria-pressed={theme === t.id} onClick={() => setTheme(t.id)} style={{ padding: '0 6px' }}>
+                        {t.label}
+                      </button>
+                    ))}
+                  </span>
+                </div>
               </div>
             )}
           </div>
@@ -2057,7 +2076,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--bg-2)',
     border: '1px solid var(--line-2)',
     borderRadius: 'var(--radius-lg)',
-    boxShadow: '0 10px 28px rgba(0,0,0,0.5)'
+    boxShadow: '0 10px 28px rgb(0 0 0 / calc(0.5 * var(--shadow-k)))'
   },
   menuRow: {
     display: 'flex',
@@ -2082,7 +2101,7 @@ const styles: Record<string, React.CSSProperties> = {
     width: 40,
     height: 26,
     borderRadius: 2,
-    boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)',
+    boxShadow: 'inset 0 0 0 1px rgba(var(--tint), 0.12)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -2103,7 +2122,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--bg-2)',
     border: '1px solid var(--line-2)',
     borderRadius: 'var(--radius-lg)',
-    boxShadow: '0 10px 28px rgba(0,0,0,0.5)'
+    boxShadow: '0 10px 28px rgb(0 0 0 / calc(0.5 * var(--shadow-k)))'
   },
   flyoutGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 },
   flyoutItem: { textAlign: 'left', padding: '6px 8px', border: 'none', borderRadius: 'var(--radius)', background: 'transparent', color: 'var(--text)', fontSize: 12.5, cursor: 'pointer' },
@@ -2131,7 +2150,7 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'var(--bg-2)',
     border: '1px solid var(--line)',
     borderRadius: 'var(--radius-lg)',
-    boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+    boxShadow: '0 8px 24px rgb(0 0 0 / calc(0.45 * var(--shadow-k)))',
     color: 'var(--text)',
     fontSize: 12,
     // Floats over the top of the workspace, so nothing moves under the mouse when it appears
@@ -2143,8 +2162,8 @@ const styles: Record<string, React.CSSProperties> = {
     maxWidth: 'min(820px, calc(100vw - 32px))',
     zIndex: 60
   },
-  noticeWarn: { background: '#2a2619', color: '#e6d3a6' },
-  noticeError: { background: '#2e1c1b', color: '#f0b8b2' },
+  noticeWarn: { background: 'var(--warn-bg)', color: 'var(--warn-text)' },
+  noticeError: { background: 'var(--danger-bg)', color: 'var(--danger-text)' },
   workspace: { flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' },
   rail: {
     width: 64,
@@ -2197,7 +2216,7 @@ const styles: Record<string, React.CSSProperties> = {
     position: 'absolute',
     inset: 0,
     zIndex: 100,
-    background: 'rgba(10,10,12,0.78)',
+    background: 'var(--drop-scrim)',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -2233,8 +2252,8 @@ const styles: Record<string, React.CSSProperties> = {
     overflowY: 'auto',
     padding: 10,
     borderRadius: 8,
-    background: '#2a2416',
-    color: '#f1d39b',
+    background: 'var(--script-warn-bg)',
+    color: 'var(--script-warn-text)',
     fontSize: 12,
     fontFamily: 'var(--mono)'
   }

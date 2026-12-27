@@ -18,6 +18,7 @@ import '@fontsource/noto-serif-display/600.css'
 import '@fontsource/noto-serif-display/700.css'
 import App from './App'
 import './assets/main.css'
+import './assets/themes.css'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { installCrashLog } from './utils/crashLog'
 

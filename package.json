@@ -35,6 +35,7 @@
     "e2e:clips": "electron-vite build && electron scripts/e2e-clips.cjs",
     "e2e:startup": "electron-vite build && electron scripts/e2e-startup.cjs",
     "e2e:tempo": "electron-vite build && electron scripts/e2e-tempo.cjs",
+    "e2e:themes": "electron-vite build && electron scripts/e2e-themes.cjs",
     "e2e:exportui": "electron-vite build && electron scripts/e2e-exportui.cjs",
     "smoke:packaged": "node scripts/packaged-smoke.cjs",
     "chaos": "electron-vite build && node scripts/chaos/run.cjs"
