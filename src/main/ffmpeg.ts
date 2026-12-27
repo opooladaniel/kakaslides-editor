@@ -5,8 +5,8 @@ import path from 'path'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
-import { MUSIC_RATE, MusicMeter } from './musicMeter'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
+import { MUSIC_RATE, MusicMeter } from './musicMeter'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
 /*
