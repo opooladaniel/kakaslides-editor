@@ -8,7 +8,7 @@
 export const THEMES = [
   { id: 'dark', label: 'Dark', windowBg: '#161616' },
   { id: 'light', label: 'Light', windowBg: '#dadada' },
-  { id: 'blue', label: 'Blue', windowBg: '#0b1c5c' }
+  { id: 'blue', label: 'Blue', windowBg: '#0b1333' }
 ] as const
 
 export type ThemeName = (typeof THEMES)[number]['id']

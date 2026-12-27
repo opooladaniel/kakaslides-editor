@@ -108,55 +108,56 @@
 }
 
 /*
- * Blue. Navy surfaces that get brighter as they come forward, with pale ice for text, selection
- * and the one bright button. Red still means "now" only, a little brighter here so the playhead
- * stands clear of the blue.
+ * Blue, from a night-sky palette: royal blue bars and panels around a near-black stage and
+ * timeline, so the slide and its clips are the things in the middle. On a panel, fields are dark
+ * wells with a pale edge, buttons are a brighter blue, and whatever is switched on is pale ice
+ * with dark text: the one thing on a panel that is not blue. Red still means "now" only.
  */
 :root[data-theme='blue'] {
-  --bg-0: #0b1c5c;
-  --bg-1: #102a7c;
-  --bg-2: #143596;
-  --bg-3: #1a42ac;
-  --bg-4: #2a57c6;
-  --line: #1a3c9c;
-  --line-2: #3463cf;
-  --text: #f1f8fb;
-  --text-2: #c4d6f4;
-  --text-3: #a9c1ee;
+  --bg-0: #0b1333;
+  --bg-1: #133495;
+  --bg-2: #0c2270;
+  --bg-3: #2552bd;
+  --bg-4: #3a69d6;
+  --line: #2a4db3;
+  --line-2: #5b84e0;
+  --text: #f4f9fc;
+  --text-2: #d6e3f8;
+  --text-3: #bfd2f4;
   --accent: #d7ecf4;
   --accent-weak: rgba(215, 236, 244, 0.1);
   --accent-ink: #0a0b0f;
   --now: #ff5a4e;
-  --danger: #ffaba3;
-  --danger-weak: rgba(255, 171, 163, 0.14);
+  --danger: #ffc6c0;
+  --danger-weak: rgba(255, 198, 192, 0.14);
   --warn: #f0d08a;
   --warn-weak: rgba(240, 208, 138, 0.14);
 
   --tint: 215, 236, 244;
   --on-accent: #0a0b0f;
   --primary-hover: #ffffff;
-  --focus-line: #7fa3e6;
+  --focus-line: #9dbcf2;
   --check: #d7ecf4;
-  --scroll: #2a57c6;
-  --scroll-hover: #4577d2;
-  --scrim: rgba(5, 12, 40, 0.72);
-  --drop-scrim: rgba(6, 14, 48, 0.8);
+  --scroll: #2f5cc9;
+  --scroll-hover: #5b84e0;
+  --scrim: rgba(4, 6, 18, 0.72);
+  --drop-scrim: rgba(4, 6, 18, 0.8);
   --warn-bg: #40391c;
   --warn-text: #f6e0aa;
   --danger-bg: #4d1d26;
   --danger-text: #ffd0cb;
   --script-warn-bg: #40391c;
   --script-warn-text: #f6e0aa;
-  --clip-music: #143596;
-  --clip-music-on: #1a42ac;
-  --clip-layer: #1a42ac;
-  --clip-layer-on: #2a57c6;
+  --clip-music: #133495;
+  --clip-music-on: #1d47b4;
+  --clip-layer: #2552bd;
+  --clip-layer-on: #3a69d6;
   --key: #d7ecf4;
   --wave-voice: rgba(215, 236, 244, 0.7);
   --wave-music: rgba(215, 236, 244, 0.42);
-  --fade-shade: rgba(5, 10, 35, 0.5);
-  --pill-bg: rgba(5, 10, 35, 0.66);
-  --pill-text: #f1f8fb;
+  --fade-shade: rgba(4, 6, 18, 0.55);
+  --pill-bg: rgba(4, 6, 18, 0.7);
+  --pill-text: #f4f9fc;
   --clip-ring: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px #0a0b0f;
   --clip-ring-also: inset 0 0 0 2px rgba(215, 236, 244, 0.5), inset 0 0 0 3.5px rgba(10, 11, 15, 0.7);
   color-scheme: dark;
@@ -191,4 +192,36 @@
 }
 :root[data-theme='blue'] input[type='checkbox']:disabled {
   opacity: 0.45;
+}
+
+/* Blue only: a field shows its edge all the time, since a dark well on blue needs one */
+:root[data-theme='blue'] input[type='text'],
+:root[data-theme='blue'] input[type='number'],
+:root[data-theme='blue'] input[type='search'],
+:root[data-theme='blue'] select,
+:root[data-theme='blue'] textarea {
+  border-color: rgba(var(--tint), 0.2);
+}
+:root[data-theme='blue'] input[type='text']:hover,
+:root[data-theme='blue'] input[type='number']:hover,
+:root[data-theme='blue'] input[type='search']:hover,
+:root[data-theme='blue'] select:hover,
+:root[data-theme='blue'] textarea:hover {
+  border-color: var(--line-2);
+}
+:root[data-theme='blue'] input[type='text']:focus,
+:root[data-theme='blue'] input[type='number']:focus,
+:root[data-theme='blue'] input[type='search']:focus,
+:root[data-theme='blue'] select:focus,
+:root[data-theme='blue'] textarea:focus {
+  border-color: var(--accent);
+}
+
+/* Blue only: what is switched on is pale with dark text */
+:root[data-theme='blue'] .btn.is-on,
+:root[data-theme='blue'] .icon-btn.is-on,
+:root[data-theme='blue'] .seg > button.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
 }

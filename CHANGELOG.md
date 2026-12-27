@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Themes.** File menu → Theme: **Dark** (as before, and still the default), **Light** (neutral greys,
-  near-black for selection) and **Blue** (navy surfaces with pale ice text). A theme colours the app around
+  near-black for selection) and **Blue** (royal blue panels around a deep navy stage and timeline, with pale ice for whatever is switched on). A theme colours the app around
   your slides only: the preview, the thumbnails and exported videos are the same in all three. The choice is
   remembered on this computer and the window opens in it from its first frame.
 - Every interface colour that was written out in a component (waveforms, timeline clips, shadows, notices,

@@ -26,7 +26,7 @@ process.env.KAKA_LIBRARY_DIR = path.join(os.tmpdir(), 'kakaslides-e2e-no-library
 app.setPath('userData', path.join(OUT, 'profile'))
 
 // Stage colour of each theme (--bg-0), as the page reports it and as the window reports it
-const STAGE = { dark: ['rgb(22, 22, 22)', '#161616'], light: ['rgb(218, 218, 218)', '#DADADA'], blue: ['rgb(11, 28, 92)', '#0B1C5C'] }
+const STAGE = { dark: ['rgb(22, 22, 22)', '#161616'], light: ['rgb(218, 218, 218)', '#DADADA'], blue: ['rgb(11, 19, 51)', '#0B1333'] }
 // Dark, exactly as released in 2.13.5: the variables of main.css and the colours that were written out in components
 const DARK = {
   '--bg-0': '#161616', '--bg-1': '#1e1e1e', '--bg-2': '#262626', '--bg-3': '#2f2f2f', '--bg-4': '#3a3a3a',
