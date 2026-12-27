@@ -10,7 +10,7 @@ import { TEXT_FIELDS } from './narrationSync'
  *   - Saved looks in your library ("Save this look", "Apply look"): `savedLookOf` / `lookPatch`
  */
 
-/** Never part of a look: the slide's words, its length, its sound and its card content */
+/** Never part of a look: the slide's words, its length, its sound, its card content, and being the thumbnail */
 export const NOT_LOOK_FIELDS: readonly (keyof Slide)[] = [
   'id',
   'durationFrames',
@@ -22,7 +22,8 @@ export const NOT_LOOK_FIELDS: readonly (keyof Slide)[] = [
   'sfx',
   'sfxSrc',
   'sfxGain',
-  'sfxOffset'
+  'sfxOffset',
+  'thumbnail'
 ]
 
 /**

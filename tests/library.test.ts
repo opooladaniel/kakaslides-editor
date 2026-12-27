@@ -475,3 +475,23 @@ test('a full library says so instead of dropping entries silently', () => {
   assert.equal(m.library.templates.length, MAX_TEMPLATES)
   assert.match(describeMerge(m), /library is full/)
 })
+
+import { lookOf } from '../src/renderer/src/utils/narrationSync'
+import { buildChapterCards } from '../src/renderer/src/utils/chapterCards'
+import { videoEndFrame, getTotalFrames } from '../src/renderer/src/utils/timeline'
+
+test('copying the look of the YouTube-thumbnail slide does not make more thumbnails', () => {
+  const [thumb] = normalizeSlides([{ id: 't', preset: 'red', durationFrames: 30, text: 'BIG HEADLINE', thumbnail: true }])
+  assert.equal(thumb.thumbnail, true)
+  // Slides made from narration, chapter cards, "Match the look" and "Save this look" all start here
+  assert.equal(lookOf(thumb).thumbnail, undefined)
+  assert.equal(lookOf(thumb).preset, 'red')
+  assert.equal('thumbnail' in lookFields(thumb), false)
+  assert.equal('thumbnail' in savedLookOf(thumb), false)
+  const cards = buildChapterCards([{ number: '1', title: 'One' }, { number: '2', title: 'Two' }], { fps: 30, seconds: 2, lookFrom: thumb, label: 'Chapter' })
+  assert.ok(cards.every((c) => !c.thumbnail))
+  // …so they are part of the exported video (trailing thumbnail slides are left out of it)
+  const all = [...cards, thumb]
+  assert.equal(videoEndFrame(all), getTotalFrames(cards))
+})
+
