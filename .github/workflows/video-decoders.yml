@@ -1,0 +1,47 @@
+# Exports of held pictures add pictures of their own to the H.264 stream (src/main/stillPictures.ts).
+# FFmpeg's decoder is what the other tests use; this checks such a video with the decoders people
+# watch it with: Windows' own (the Windows player, Edge, Firefox) and Apple's (QuickTime, Safari).
+name: Video decoders
+
+on:
+  pull_request:
+    paths: ['src/main/stillPictures.ts', 'src/shared/holds.ts', 'scripts/decoders/**', '.github/workflows/video-decoders.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/ffmpeg-static/install.js
+      - run: npx tsx scripts/decoders/make.ts video
+      - name: Decode with Media Foundation
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /O2 /EHsc scripts\decoders\mf.cpp /Fe:mf.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'mf.cpp did not compile' }
+          cmd /c "mf.exe video\held.mp4 > got.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'Media Foundation could not decode the video' }
+      - run: node scripts/decoders/compare.mjs video/expected.txt got.txt
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/ffmpeg-static/install.js
+      - run: npx tsx scripts/decoders/make.ts video
+      - name: Decode with AVFoundation
+        run: swiftc -O scripts/decoders/av.swift -o av && ./av video/held.mp4 > got.txt
+      - run: node scripts/decoders/compare.mjs video/expected.txt got.txt

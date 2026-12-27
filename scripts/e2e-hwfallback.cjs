@@ -38,8 +38,8 @@ const SCENARIO = `(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   useEditorStore.setState({ fps: 30, aspect: '16:9' })
   useEditorStore.getState().setSlides([
-    { id: 'a', preset: 'red', durationFrames: 40, text: 'Fallback', animation: 'rise' },
-    { id: 'b', preset: 'black', durationFrames: 50, text: 'still works', animation: 'punch' }
+    { id: 'a', preset: 'red', durationFrames: 40, text: 'Fallback', animation: 'rise', camera: 'zoom-in' },
+    { id: 'b', preset: 'black', durationFrames: 50, text: 'still works', animation: 'punch', camera: 'zoom-out' }
   ], { resetHistory: true })
   await wait(300)
   const out = { details: [] }
