@@ -57,7 +57,7 @@ body,
 }
 
 ::selection {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(var(--tint), 0.22);
 }
 
 ::-webkit-scrollbar {
@@ -65,13 +65,13 @@ body,
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: var(--scroll);
   border-radius: 5px;
   border: 3px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #474747;
+  background: var(--scroll-hover);
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-track,
@@ -121,7 +121,7 @@ textarea:hover {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: #8c8c8c;
+  border-color: var(--focus-line);
 }
 input::placeholder,
 textarea::placeholder {
@@ -129,7 +129,7 @@ textarea::placeholder {
 }
 input[type='checkbox'],
 input[type='range'] {
-  accent-color: #d6d6d6;
+  accent-color: var(--check);
 }
 input[type='checkbox'] {
   width: 14px;
@@ -183,12 +183,12 @@ button {
 }
 /* The one bright control on screen (Export, Transcribe): light fill, dark text */
 .btn-primary {
-  background: #e8e8e8;
-  color: #161616;
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 500;
 }
 .btn-primary:hover {
-  background: #ffffff;
+  background: var(--primary-hover);
 }
 .btn-ghost {
   background: transparent;

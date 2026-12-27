@@ -216,7 +216,7 @@ const SlideClip = memo(function SlideClip({ slide, index: i, count, aspect, fps,
           style={{
             position: 'absolute',
             inset: 0,
-            boxShadow: isPrimary ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 2px rgba(255,255,255,0.45)',
+            boxShadow: isPrimary ? 'var(--clip-ring)' : 'var(--clip-ring-also)',
             pointerEvents: 'none',
             zIndex: 2
           }}

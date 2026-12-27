@@ -601,7 +601,7 @@ const styles: Record<string, CSSProperties> = {
   body: { flex: 1, minHeight: 0, display: 'flex' },
   stage: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14, padding: '28px 32px 22px' },
   canvasWrap: { flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' },
-  canvas: { maxWidth: '100%', maxHeight: '100%', background: '#000', boxShadow: '0 0 0 1px rgba(255,255,255,0.06)' },
+  canvas: { maxWidth: '100%', maxHeight: '100%', background: '#000', boxShadow: '0 0 0 1px rgba(var(--tint), 0.06)' },
   summary: { flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center' },
   summaryWhat: { fontSize: 13, color: 'var(--text)' },
   summaryFacts: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '2px 18px', fontSize: 12, color: 'var(--text-2)', fontVariantNumeric: 'tabular-nums' },

@@ -229,7 +229,7 @@ const item: React.CSSProperties = {
   fontSize: 12,
   cursor: 'pointer'
 }
-const itemOn: React.CSSProperties = { border: '1px solid rgba(255,255,255,0.35)', background: 'var(--accent-weak)' }
+const itemOn: React.CSSProperties = { border: '1px solid rgba(var(--tint), 0.35)', background: 'var(--accent-weak)' }
 const field: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 28, minWidth: 0 }
 const fieldLabel: React.CSSProperties = { fontSize: 12, color: 'var(--text-2)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 const numBox: React.CSSProperties = { width: 76, flex: 'none' }

@@ -611,7 +611,7 @@ export function SlideInspector(): JSX.Element {
                   background: p === 'scene' ? '#3a3a3a' : theme.bg,
                   color: p === 'scene' ? '#fff' : theme.text,
                   border: 'none',
-                  boxShadow: active ? '0 0 0 2px var(--bg-1), 0 0 0 3px var(--accent)' : 'inset 0 0 0 1px rgba(255,255,255,0.12)',
+                  boxShadow: active ? '0 0 0 2px var(--bg-1), 0 0 0 3px var(--accent)' : 'inset 0 0 0 1px rgba(var(--tint), 0.12)',
                   borderRadius: 3
                 }}
               >
@@ -636,7 +636,7 @@ export function SlideInspector(): JSX.Element {
                   background: c.bg,
                   cursor: 'pointer',
                   border: 'none',
-                  boxShadow: active ? '0 0 0 2px var(--bg-1), 0 0 0 3px var(--accent)' : 'inset 0 0 0 1px rgba(255,255,255,0.15)',
+                  boxShadow: active ? '0 0 0 2px var(--bg-1), 0 0 0 3px var(--accent)' : 'inset 0 0 0 1px rgba(var(--tint), 0.15)',
                   padding: 0
                 }}
               />

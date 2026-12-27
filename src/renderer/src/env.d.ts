@@ -63,6 +63,7 @@ interface Window {
     checkUpdate?: () => Promise<{ configured: boolean; current: string; latest?: string; newer?: boolean; url?: string; notes?: string; error?: string }>
     openExternal?: (url: string) => void
     setZoom?: (factor: number) => void
+    setTheme?: (name: string) => void
     checkMedia?: (paths: string[]) => Promise<Record<string, boolean>>
     findMediaInFolder?: (names: string[]) => Promise<{ dir: string; found: Record<string, string> } | null>
     pickReplacement?: (name: string) => Promise<string | null>

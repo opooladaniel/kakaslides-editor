@@ -755,7 +755,7 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid transparent',
     background: 'var(--bg-2)'
   },
-  cueActive: { border: '1px solid rgba(255,255,255,0.35)', background: 'var(--accent-weak)' },
+  cueActive: { border: '1px solid rgba(var(--tint), 0.35)', background: 'var(--accent-weak)' },
   timeBtn: {
     background: 'none',
     border: 'none',

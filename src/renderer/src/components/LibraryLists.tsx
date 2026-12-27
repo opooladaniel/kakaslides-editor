@@ -392,7 +392,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: THUMB_H,
     borderRadius: 2,
     overflow: 'hidden',
-    boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)'
+    boxShadow: 'inset 0 0 0 1px rgba(var(--tint), 0.12)'
   },
   nameForm: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, padding: '2px 0' },
   confirm: { display: 'flex', alignItems: 'center', gap: 4, minHeight: 44, padding: '0 0 0 6px', minWidth: 0 },

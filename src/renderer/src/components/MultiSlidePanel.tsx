@@ -108,7 +108,7 @@ export function MultiSlidePanel(): JSX.Element {
                   cursor: 'pointer',
                   background: p === 'scene' ? '#3a3a3a' : PRESET_THEMES[p].bg,
                   color: p === 'scene' ? '#fff' : PRESET_THEMES[p].text,
-                  boxShadow: common('preset', 'black') === p ? '0 0 0 2px var(--bg-1), 0 0 0 4px var(--accent)' : 'inset 0 0 0 1px rgba(255,255,255,0.12)'
+                  boxShadow: common('preset', 'black') === p ? '0 0 0 2px var(--bg-1), 0 0 0 4px var(--accent)' : 'inset 0 0 0 1px rgba(var(--tint), 0.12)'
                 }}
               >
                 {p}

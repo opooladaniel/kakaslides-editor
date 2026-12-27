@@ -104,7 +104,7 @@ jobs:
         run: |
           $failed = @()
           # "listen" is left out: it records what the speakers play, and these computers have none
-          foreach ($s in 'export', 'held', 'startup', 'files', 'exportui', 'captions', 'narration', 'hwfallback', 'transparent', 'cards', 'batch', 'queue', 'panels', 'extras', 'crashlog', 'music', 'brand', 'tempo') {
+          foreach ($s in 'export', 'held', 'startup', 'files', 'exportui', 'captions', 'narration', 'hwfallback', 'transparent', 'cards', 'batch', 'queue', 'panels', 'extras', 'crashlog', 'music', 'brand', 'tempo', 'themes') {
             "::group::$s"
             npx electron "scripts/e2e-$s.cjs" 2>&1 | Tee-Object -FilePath "e2e-$s.log" | Select-String -Pattern 'PASS|FAIL' | ForEach-Object { $_.Line }
             if ($LASTEXITCODE -ne 0) { $failed += $s; "FAILED: $s (exit code $LASTEXITCODE)" }

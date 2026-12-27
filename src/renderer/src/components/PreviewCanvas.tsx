@@ -254,7 +254,7 @@ function LayerHandles({
           width: w,
           height: h,
           transform: box.rotation ? `rotate(${box.rotation}deg)` : undefined,
-          outline: `1px ${hasKeys ? 'dashed' : 'solid'} var(--accent)`,
+          outline: `1px ${hasKeys ? 'dashed' : 'solid'} var(--on-slide)`,
           outlineOffset: 2,
           cursor: 'move',
           pointerEvents: 'auto'
@@ -265,7 +265,7 @@ function LayerHandles({
         {handle({ right: -6, top: -6 }, 'nesw-resize')}
         {handle({ left: -6, bottom: -6 }, 'nesw-resize')}
         {handle({ right: -6, bottom: -6 }, 'nwse-resize')}
-        <div style={{ position: 'absolute', left: '50%', top: -26, width: 1, height: 18, background: 'var(--accent)' }} />
+        <div style={{ position: 'absolute', left: '50%', top: -26, width: 1, height: 18, background: 'var(--on-slide)' }} />
         <div
           data-testid="layer-rotate"
           onPointerDown={(e) => begin(e, 'rotate')}

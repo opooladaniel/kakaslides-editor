@@ -192,7 +192,7 @@ const styles: Record<string, CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    background: 'rgba(8, 8, 8, 0.72)'
+    background: 'var(--scrim)'
   },
   box: {
     width: 'min(460px, 100%)',
@@ -203,7 +203,7 @@ const styles: Record<string, CSSProperties> = {
     background: 'var(--bg-1)',
     border: '1px solid var(--line-2)',
     borderRadius: 'var(--radius-lg)',
-    boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+    boxShadow: '0 24px 64px rgb(0 0 0 / calc(0.6 * var(--shadow-k)))',
     outline: 'none'
   },
   title: { margin: 0, fontSize: 15, fontWeight: 500, color: 'var(--text)' },
@@ -218,6 +218,6 @@ const styles: Record<string, CSSProperties> = {
   actions: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, marginTop: 4 },
   ask: { marginRight: 'auto', fontSize: 12, color: 'var(--text)' },
   result: { margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text)', overflowWrap: 'anywhere', userSelect: 'text', whiteSpace: 'pre-wrap' },
-  resultFailed: { color: '#f0b8b2' },
+  resultFailed: { color: 'var(--danger-text)' },
   srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }
 }

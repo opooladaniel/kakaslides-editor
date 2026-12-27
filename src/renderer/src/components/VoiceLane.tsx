@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react'
 import { VoiceAnalysis } from '../utils/speech'
 import { CaptionCue } from '../utils/captions'
+import { themeValue, useThemeName } from '../utils/theme'
 
 const WAVE_H = 30
 const CAP_H = 20
@@ -20,6 +21,7 @@ interface Props {
 /** Voiceover waveform (green, speech regions shaded) plus a lane of caption blocks. */
 export const VoiceLane = memo(function VoiceLane({ analysis, captions, viewFrames, fps, widthPx, offsetSec, onSeekSec }: Props): JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const theme = useThemeName()
   const viewSec = viewFrames / fps
   const pxPerSec = widthPx / Math.max(1e-6, viewSec)
 
@@ -34,14 +36,14 @@ export const VoiceLane = memo(function VoiceLane({ analysis, captions, viewFrame
     ctx.clearRect(0, 0, width, WAVE_H)
     const scale = width / widthPx
     // Speech regions (where the music ducks)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.035)'
+    ctx.fillStyle = `rgba(${themeValue('--tint')}, 0.035)`
     for (const r of analysis.regions) {
       const x0 = (r.start + offsetSec) * pxPerSec * scale
       const x1 = (r.end + offsetSec) * pxPerSec * scale
       if (x1 < 0 || x0 > width) continue
       ctx.fillRect(x0, 0, x1 - x0, WAVE_H)
     }
-    ctx.fillStyle = 'rgba(225, 225, 225, 0.62)'
+    ctx.fillStyle = themeValue('--wave-voice')
     const { peaks, peaksPerSecond } = analysis
     for (let x = 0; x < width; x++) {
       const t0 = (x / scale) / pxPerSec - offsetSec
@@ -55,7 +57,7 @@ export const VoiceLane = memo(function VoiceLane({ analysis, captions, viewFrame
       const h = Math.max(1, amp * (WAVE_H - 4))
       ctx.fillRect(x, (WAVE_H - h) / 2, 1, h)
     }
-  }, [analysis, widthPx, pxPerSec, offsetSec])
+  }, [analysis, widthPx, pxPerSec, offsetSec, theme])
 
   // Only render caption blocks that are wide enough to see (and within the view)
   const blocks = captions
@@ -86,8 +88,8 @@ export const VoiceLane = memo(function VoiceLane({ analysis, captions, viewFrame
                 width: Math.max(2, w - 1),
                 top: 2,
                 bottom: 2,
-                background: 'rgba(255, 255, 255, 0.07)',
-                borderLeft: '1px solid rgba(255, 255, 255, 0.35)',
+                background: 'rgba(var(--tint), 0.07)',
+                borderLeft: '1px solid rgba(var(--tint), 0.35)',
                 color: 'var(--text-2)',
                 fontSize: 10,
                 lineHeight: `${CAP_H - 4}px`,

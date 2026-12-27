@@ -361,5 +361,5 @@ const styles: Record<string, React.CSSProperties> = {
   warnText: { fontSize: 11, color: 'var(--warn)', lineHeight: 1.45, overflowWrap: 'anywhere' },
   warnBox: { display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', borderRadius: 'var(--radius-lg)', background: 'var(--warn-weak)', color: 'var(--warn)', fontSize: 11, lineHeight: 1.45, overflowWrap: 'anywhere', flex: 'none' },
   askBox: { display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 'var(--radius-lg)', background: 'var(--bg-2)', fontSize: 12, lineHeight: 1.45, flex: 'none' },
-  chip: { width: 14, height: 14, borderRadius: 7, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)' }
+  chip: { width: 14, height: 14, borderRadius: 7, boxShadow: 'inset 0 0 0 1px rgba(var(--tint), 0.15)' }
 }

@@ -1,0 +1,202 @@
+/*
+ * Interface themes: Dark (the default, defined in main.css), Light and Rose.
+ *
+ * A theme changes the app around your slides and nothing else. The preview, the thumbnails and
+ * every exported file are drawn from the slides alone and never read these values.
+ *
+ * The theme's name is on <html> as data-theme, put there by the preload script before the first
+ * paint (see src/preload/index.ts and src/shared/theme.ts, which repeats each --bg-0 for the window).
+ *
+ * The first block names the colours that used to be written out in components, with the values
+ * they had, so Dark looks exactly as it did. Each theme then gives its own.
+ */
+:root {
+  /* highlights, hairlines and selection washes: rgba(var(--tint), alpha) */
+  --tint: 255, 255, 255;
+  /* text on the one bright button */
+  --on-accent: #161616;
+  --primary-hover: #ffffff;
+  --focus-line: #8c8c8c;
+  --check: #d6d6d6;
+  --scroll: #333;
+  --scroll-hover: #474747;
+  /* shadows under menus and dialogs are black in every theme; this is how strong they are */
+  --shadow-k: 1;
+  --scrim: rgba(8, 8, 8, 0.72);
+  --drop-scrim: rgba(10, 10, 12, 0.78);
+  --warn-bg: #2a2619;
+  --warn-text: #e6d3a6;
+  --danger-bg: #2e1c1b;
+  --danger-text: #f0b8b2;
+  --script-warn-bg: #2a2416;
+  --script-warn-text: #f1d39b;
+  /* timeline: music and layer clips, keyframes, waveforms */
+  --clip-music: #232323;
+  --clip-music-on: #333333;
+  --clip-layer: #2c2c2c;
+  --clip-layer-on: #3d3d3d;
+  --key: #d8d8d8;
+  --wave-voice: rgba(225, 225, 225, 0.62);
+  --wave-music: rgba(190, 190, 190, 0.36);
+  --fade-shade: rgba(0, 0, 0, 0.45);
+  /* the small name tag on a music clip */
+  --pill-bg: rgba(0, 0, 0, 0.62);
+  --pill-text: #e8e8e8;
+  /* the frame around the selected slide on the timeline, and around the other slides selected with it */
+  --clip-ring: inset 0 0 0 2px var(--accent);
+  --clip-ring-also: inset 0 0 0 2px rgba(255, 255, 255, 0.45);
+  /* drawn over the slide itself in the preview (the frame of a selected layer): the same in every theme */
+  --on-slide: #e8e8e8;
+}
+
+/*
+ * Light. Still neutral grey with no cast, so it does not tint how a slide looks. Panels are the
+ * lightest surface; the stage and the timeline lanes sit a step darker so a white card keeps its
+ * edge; fields and buttons are filled a little darker than the panel they sit on. Selection and
+ * focus are near-black.
+ */
+:root[data-theme='light'] {
+  --bg-0: #dadada;
+  --bg-1: #f4f4f4;
+  --bg-2: #e8e8e8;
+  --bg-3: #dddddd;
+  --bg-4: #cbcbcb;
+  --line: #dedede;
+  --line-2: #b9b9b9;
+  --text: #1a1a1a;
+  --text-2: #474747;
+  --text-3: #5c5c5c;
+  --accent: #1a1a1a;
+  --accent-weak: rgba(0, 0, 0, 0.07);
+  --accent-ink: #ffffff;
+  --now: #d42820;
+  --danger: #b3241c;
+  --danger-weak: rgba(179, 36, 28, 0.1);
+  --warn: #7a5600;
+  --warn-weak: rgba(122, 86, 0, 0.12);
+
+  --tint: 0, 0, 0;
+  --on-accent: #ffffff;
+  --primary-hover: #000000;
+  --focus-line: #6e6e6e;
+  --check: #2b2b2b;
+  --scroll: #bdbdbd;
+  --scroll-hover: #a3a3a3;
+  --shadow-k: 0.4;
+  --scrim: rgba(40, 40, 40, 0.5);
+  --drop-scrim: rgba(60, 60, 60, 0.55);
+  --warn-bg: #f3e7c9;
+  --warn-text: #5c4100;
+  --danger-bg: #f6dedc;
+  --danger-text: #7d1711;
+  --script-warn-bg: #f3e7c9;
+  --script-warn-text: #5c4100;
+  --clip-music: #ececec;
+  --clip-music-on: #fafafa;
+  --clip-layer: #efefef;
+  --clip-layer-on: #fcfcfc;
+  --key: #3a3a3a;
+  --wave-voice: rgba(40, 40, 40, 0.6);
+  --wave-music: rgba(40, 40, 40, 0.42);
+  --fade-shade: rgba(0, 0, 0, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.82);
+  --pill-text: #1a1a1a;
+  /* a dark frame with a white line inside it: shows on a black card and on a white one */
+  --clip-ring: inset 0 0 0 2px #1a1a1a, inset 0 0 0 3.5px #ffffff;
+  --clip-ring-also: inset 0 0 0 2px rgba(26, 26, 26, 0.6), inset 0 0 0 3.5px rgba(255, 255, 255, 0.7);
+  color-scheme: light;
+}
+
+/*
+ * Rose, from a pale flare palette: off-white panels around a lavender stage and timeline. Violet
+ * is the one strong colour and marks whatever is switched on, selected or in focus; clips on the
+ * timeline are pink (layers) and lilac (music). Red still means "now" only.
+ */
+:root[data-theme='rose'] {
+  --bg-0: #e2d6ee;
+  --bg-1: #f7f2f2;
+  --bg-2: #ece2ee;
+  --bg-3: #e3d3ea;
+  --bg-4: #d3bde3;
+  --line: #e3d6e8;
+  --line-2: #b9a3cf;
+  --text: #241a3d;
+  --text-2: #473c63;
+  --text-3: #5a4f76;
+  --accent: #7846d2;
+  --accent-weak: rgba(120, 70, 210, 0.1);
+  --accent-ink: #ffffff;
+  --now: #d42820;
+  --danger: #a8201a;
+  --danger-weak: rgba(168, 32, 26, 0.1);
+  --warn: #6f4e00;
+  --warn-weak: rgba(111, 78, 0, 0.12);
+
+  --tint: 56, 45, 168;
+  --on-accent: #ffffff;
+  --primary-hover: #5f33b3;
+  --focus-line: #7846d2;
+  --check: #7846d2;
+  --scroll: #c9b8dc;
+  --scroll-hover: #b09acb;
+  --shadow-k: 0.4;
+  --scrim: rgba(36, 26, 61, 0.45);
+  --drop-scrim: rgba(56, 45, 100, 0.55);
+  --warn-bg: #f3e7c9;
+  --warn-text: #5c4100;
+  --danger-bg: #f6dedc;
+  --danger-text: #7d1711;
+  --script-warn-bg: #f3e7c9;
+  --script-warn-text: #5c4100;
+  --clip-music: #d9c2ee;
+  --clip-music-on: #c9a8e8;
+  --clip-layer: #f6b3cc;
+  --clip-layer-on: #f28fb5;
+  --key: #382da8;
+  --wave-voice: rgba(56, 45, 168, 0.62);
+  --wave-music: rgba(56, 45, 168, 0.45);
+  --fade-shade: rgba(36, 26, 61, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.85);
+  --pill-text: #241a3d;
+  /* a violet frame with a white line inside it: shows on a black card and on a white one */
+  --clip-ring: inset 0 0 0 2px #7846d2, inset 0 0 0 3.5px #ffffff;
+  --clip-ring-also: inset 0 0 0 2px rgba(120, 70, 210, 0.6), inset 0 0 0 3.5px rgba(255, 255, 255, 0.7);
+  color-scheme: light;
+}
+
+/* The edge of a switched-on button: main.css draws it white, which only shows on a dark surface */
+:root[data-theme='light'] .btn.is-on {
+  box-shadow: inset 0 0 0 1px rgba(var(--tint), 0.16);
+}
+
+/* Rose only: a field shows its edge all the time, since it is close in tone to the panel it sits on */
+:root[data-theme='rose'] input[type='text'],
+:root[data-theme='rose'] input[type='number'],
+:root[data-theme='rose'] input[type='search'],
+:root[data-theme='rose'] select,
+:root[data-theme='rose'] textarea {
+  border-color: rgba(var(--tint), 0.2);
+}
+:root[data-theme='rose'] input[type='text']:hover,
+:root[data-theme='rose'] input[type='number']:hover,
+:root[data-theme='rose'] input[type='search']:hover,
+:root[data-theme='rose'] select:hover,
+:root[data-theme='rose'] textarea:hover {
+  border-color: var(--line-2);
+}
+:root[data-theme='rose'] input[type='text']:focus,
+:root[data-theme='rose'] input[type='number']:focus,
+:root[data-theme='rose'] input[type='search']:focus,
+:root[data-theme='rose'] select:focus,
+:root[data-theme='rose'] textarea:focus {
+  border-color: var(--accent);
+}
+
+/* Rose only: what is switched on is violet with white text */
+:root[data-theme='rose'] .btn.is-on,
+:root[data-theme='rose'] .icon-btn.is-on,
+:root[data-theme='rose'] .seg > button.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+}
