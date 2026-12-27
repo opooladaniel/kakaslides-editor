@@ -139,6 +139,27 @@ app.on('browser-window-created', (_e, win) => {
       notice = await js(`return document.querySelector('#root [role=status], #root [role=alert]')?.textContent ?? ''`)
       check(/already in its folder/.test(notice) && fs.readdirSync(media).length === 4, 'collecting again copies nothing twice')
 
+      // A save that fails after the copy is not reported as saved
+      const fsp = require('fs/promises')
+      const realRename = fsp.rename
+      fsp.rename = async (from, to) => {
+        if (String(to).endsWith('story.kaka.json')) throw new Error('ENOSPC: no space left on device')
+        return realRename(from, to)
+      }
+      await js(`const st = window.__kaka.useEditorStore.getState()
+        st.updateSlide(st.slides[0].id, { bgImageSrc: 'media://local?path=' + encodeURIComponent(${JSON.stringify(path.join(MOVED, 'scene.png'))}) })
+        await new Promise((r) => setTimeout(r, 200))
+        document.querySelector('[data-testid=file-menu]').click(); await new Promise((r) => setTimeout(r, 200)); document.querySelector('[data-testid=menu-collect]').click()`)
+      for (let i = 0; i < 80; i++) {
+        notice = await js(`return document.querySelector('#root [role=status], #root [role=alert]')?.textContent ?? ''`)
+        if (/now in|already|Could not|Save failed/.test(notice)) break
+        await sleep(150)
+      }
+      await sleep(400)
+      notice = await js(`return document.querySelector('#root [role=status], #root [role=alert]')?.textContent ?? ''`)
+      fsp.rename = realRename
+      check(/Save failed/.test(notice) && /no space left/.test(notice) && !/was saved/.test(notice) && !/Error invoking/.test(notice), `a save that fails after collecting says so, with the reason: ${notice.replace('✕', '').slice(0, 120)}`)
+
       // The whole folder moved: it still opens complete
       const MOVED_PROJ = path.join(OUT, 'handed over')
       fs.cpSync(PROJ, MOVED_PROJ, { recursive: true })

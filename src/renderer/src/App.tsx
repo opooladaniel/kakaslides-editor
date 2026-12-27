@@ -127,7 +127,8 @@ interface DocState {
 
 const docSnapshot = (d: DocState): string => JSON.stringify(d)
 
-const errText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+/** What went wrong, for people: errors from the main process arrive wrapped ("Error invoking remote method 'x': Error: …") */
+const errText = (err: unknown): string => (err instanceof Error ? err.message : String(err)).replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '')
 
 export function App(): JSX.Element {
   const voiceRef = useRef<HTMLAudioElement>(null)
@@ -475,21 +476,23 @@ export function App(): JSX.Element {
     return applyScript() !== 'empty'
   }
 
-  const save = async (saveAs: boolean, quiet = false) => {
+  /** Resolves to whether the project is now on disk; when it is not, the reason is already on screen */
+  const save = async (saveAs: boolean, quiet = false): Promise<boolean> => {
     if (!commitScript()) {
       setNotice({ kind: 'error', text: 'The script has a problem (see the warnings). Fix it, then save again.' })
-      return
+      return false
     }
     try {
       const d = readDoc()
       const saved = await window.projectApi.saveProject({ version: 3, ...d }, saveAs ? null : projectPath)
-      if (saved) {
-        setProjectPath(saved)
-        setSavedSnapshot(docSnapshot(d))
-        if (!quiet) setNotice({ kind: 'info', text: `Saved ${basename(saved)}` })
-      }
+      if (!saved) return false
+      setProjectPath(saved)
+      setSavedSnapshot(docSnapshot(d))
+      if (!quiet) setNotice({ kind: 'info', text: `Saved ${basename(saved)}` })
+      return true
     } catch (err) {
       setNotice({ kind: 'error', text: `Save failed: ${errText(err)}` })
+      return false
     }
   }
   const handleSave = () => void save(false)
@@ -598,7 +601,8 @@ export function App(): JSX.Element {
   useEffect(() => {
     if (!collected) return
     setCollected(null)
-    void save(false, true).then(() => setNotice({ kind: 'info', text: collected }))
+    // Only say it was saved when it was: a failed save has put its own reason on screen
+    void save(false, true).then((ok) => ok && setNotice({ kind: 'info', text: collected }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collected])
 
