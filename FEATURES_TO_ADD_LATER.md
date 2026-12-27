@@ -128,10 +128,10 @@ drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
 
 ## How it is tested
 
-- Unit tests: 160.
-- 18 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
+- Unit tests: 175.
+- 19 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
   transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
-  files, startup, tempo. All 18 pass on Windows on 2.13.0.
+  files, startup, tempo, clips. All but the listening test run on two fresh Windows machines on every push.
 - Listening test (`npm run e2e:listen`): records the sound the preview really plays and measures it:
   no gap or click at a split, a smooth crossfade, clips starting and stopping on time, playhead in sync.
 - Packaged-app check (`npm run smoke:packaged`): starts the built app as on a first launch (start
