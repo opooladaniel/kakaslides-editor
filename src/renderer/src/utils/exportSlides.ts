@@ -189,6 +189,7 @@ export async function exportTimelineToMp4(
   const phases: Record<string, number> = {}
   await document.fonts.ready
   pauseAllVideos('preview')
+  Object.assign(clipStats, { read: 0, seeks: 0 })
 
   onProgress?.({ phase: 'checking', percent: 0 })
   const layerSrcs = (options.layers ?? [])
@@ -326,7 +327,6 @@ export async function exportTimelineToMp4(
       return layerKey === null ? null : `${slideKey}|${capKey}|${layerKey}`
     }
 
-    Object.assign(clipStats, { read: 0, seeks: 0 })
     Object.assign(stats, { render: 0, read: 0, wait: 0, post: 0, frames: 0, reused: 0 })
     const tStart = performance.now()
     while (frame < to) {
