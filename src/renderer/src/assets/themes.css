@@ -1,5 +1,5 @@
 /*
- * Interface themes: Dark (the default, defined in main.css), Light and Blue.
+ * Interface themes: Dark (the default, defined in main.css), Light and Rose.
  *
  * A theme changes the app around your slides and nothing else. The preview, the thumbnails and
  * every exported file are drawn from the slides alone and never read these values.
@@ -108,119 +108,94 @@
 }
 
 /*
- * Blue, from a night-sky palette: royal blue bars and panels around a near-black stage and
- * timeline, so the slide and its clips are the things in the middle. On a panel, fields are dark
- * wells with a pale edge, buttons are a brighter blue, and whatever is switched on is pale ice
- * with dark text: the one thing on a panel that is not blue. Red still means "now" only.
+ * Rose, from a pale flare palette: off-white panels around a lavender stage and timeline. Violet
+ * is the one strong colour and marks whatever is switched on, selected or in focus; clips on the
+ * timeline are pink (layers) and lilac (music). Red still means "now" only.
  */
-:root[data-theme='blue'] {
-  --bg-0: #0b1333;
-  --bg-1: #133495;
-  --bg-2: #0c2270;
-  --bg-3: #2552bd;
-  --bg-4: #3a69d6;
-  --line: #2a4db3;
-  --line-2: #5b84e0;
-  --text: #f4f9fc;
-  --text-2: #d6e3f8;
-  --text-3: #bfd2f4;
-  --accent: #d7ecf4;
-  --accent-weak: rgba(215, 236, 244, 0.1);
-  --accent-ink: #0a0b0f;
-  --now: #ff5a4e;
-  --danger: #ffc6c0;
-  --danger-weak: rgba(255, 198, 192, 0.14);
-  --warn: #f0d08a;
-  --warn-weak: rgba(240, 208, 138, 0.14);
+:root[data-theme='rose'] {
+  --bg-0: #e2d6ee;
+  --bg-1: #f7f2f2;
+  --bg-2: #ece2ee;
+  --bg-3: #e3d3ea;
+  --bg-4: #d3bde3;
+  --line: #e3d6e8;
+  --line-2: #b9a3cf;
+  --text: #241a3d;
+  --text-2: #473c63;
+  --text-3: #5a4f76;
+  --accent: #7846d2;
+  --accent-weak: rgba(120, 70, 210, 0.1);
+  --accent-ink: #ffffff;
+  --now: #d42820;
+  --danger: #a8201a;
+  --danger-weak: rgba(168, 32, 26, 0.1);
+  --warn: #6f4e00;
+  --warn-weak: rgba(111, 78, 0, 0.12);
 
-  --tint: 215, 236, 244;
-  --on-accent: #0a0b0f;
-  --primary-hover: #ffffff;
-  --focus-line: #9dbcf2;
-  --check: #d7ecf4;
-  --scroll: #2f5cc9;
-  --scroll-hover: #5b84e0;
-  --scrim: rgba(4, 6, 18, 0.72);
-  --drop-scrim: rgba(4, 6, 18, 0.8);
-  --warn-bg: #40391c;
-  --warn-text: #f6e0aa;
-  --danger-bg: #4d1d26;
-  --danger-text: #ffd0cb;
-  --script-warn-bg: #40391c;
-  --script-warn-text: #f6e0aa;
-  --clip-music: #133495;
-  --clip-music-on: #1d47b4;
-  --clip-layer: #2552bd;
-  --clip-layer-on: #3a69d6;
-  --key: #d7ecf4;
-  --wave-voice: rgba(215, 236, 244, 0.7);
-  --wave-music: rgba(215, 236, 244, 0.42);
-  --fade-shade: rgba(4, 6, 18, 0.55);
-  --pill-bg: rgba(4, 6, 18, 0.7);
-  --pill-text: #f4f9fc;
-  --clip-ring: inset 0 0 0 2px var(--accent), inset 0 0 0 3.5px #0a0b0f;
-  --clip-ring-also: inset 0 0 0 2px rgba(215, 236, 244, 0.5), inset 0 0 0 3.5px rgba(10, 11, 15, 0.7);
-  color-scheme: dark;
+  --tint: 56, 45, 168;
+  --on-accent: #ffffff;
+  --primary-hover: #5f33b3;
+  --focus-line: #7846d2;
+  --check: #7846d2;
+  --scroll: #c9b8dc;
+  --scroll-hover: #b09acb;
+  --shadow-k: 0.4;
+  --scrim: rgba(36, 26, 61, 0.45);
+  --drop-scrim: rgba(56, 45, 100, 0.55);
+  --warn-bg: #f3e7c9;
+  --warn-text: #5c4100;
+  --danger-bg: #f6dedc;
+  --danger-text: #7d1711;
+  --script-warn-bg: #f3e7c9;
+  --script-warn-text: #5c4100;
+  --clip-music: #d9c2ee;
+  --clip-music-on: #c9a8e8;
+  --clip-layer: #f6b3cc;
+  --clip-layer-on: #f28fb5;
+  --key: #382da8;
+  --wave-voice: rgba(56, 45, 168, 0.62);
+  --wave-music: rgba(56, 45, 168, 0.45);
+  --fade-shade: rgba(36, 26, 61, 0.14);
+  --pill-bg: rgba(255, 255, 255, 0.85);
+  --pill-text: #241a3d;
+  /* a violet frame with a white line inside it: shows on a black card and on a white one */
+  --clip-ring: inset 0 0 0 2px #7846d2, inset 0 0 0 3.5px #ffffff;
+  --clip-ring-also: inset 0 0 0 2px rgba(120, 70, 210, 0.6), inset 0 0 0 3.5px rgba(255, 255, 255, 0.7);
+  color-scheme: light;
 }
 
 /* The edge of a switched-on button: main.css draws it white, which only shows on a dark surface */
-:root[data-theme='light'] .btn.is-on,
-:root[data-theme='blue'] .btn.is-on {
+:root[data-theme='light'] .btn.is-on {
   box-shadow: inset 0 0 0 1px rgba(var(--tint), 0.16);
 }
 
-/*
- * Blue only: the system draws an empty tick box and an empty slider track in dark grey, which
- * looks muddy on navy. Draw them from the theme instead. (Dark and Light keep the system's.)
- */
-:root[data-theme='blue'] input[type='checkbox'] {
-  appearance: none;
-  flex: none;
-  border: 1px solid var(--line-2);
-  border-radius: 3px;
-  background: var(--bg-2);
-}
-:root[data-theme='blue'] input[type='checkbox']:hover {
-  border-color: var(--focus-line);
-}
-:root[data-theme='blue'] input[type='checkbox']:checked {
-  border-color: var(--accent);
-  /* the tick is --on-accent (#0a0b0f) */
-  background: var(--accent)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4 5.9 10 11 4.3' fill='none' stroke='%230a0b0f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 12px 12px no-repeat;
-}
-:root[data-theme='blue'] input[type='checkbox']:disabled {
-  opacity: 0.45;
-}
-
-/* Blue only: a field shows its edge all the time, since a dark well on blue needs one */
-:root[data-theme='blue'] input[type='text'],
-:root[data-theme='blue'] input[type='number'],
-:root[data-theme='blue'] input[type='search'],
-:root[data-theme='blue'] select,
-:root[data-theme='blue'] textarea {
+/* Rose only: a field shows its edge all the time, since it is close in tone to the panel it sits on */
+:root[data-theme='rose'] input[type='text'],
+:root[data-theme='rose'] input[type='number'],
+:root[data-theme='rose'] input[type='search'],
+:root[data-theme='rose'] select,
+:root[data-theme='rose'] textarea {
   border-color: rgba(var(--tint), 0.2);
 }
-:root[data-theme='blue'] input[type='text']:hover,
-:root[data-theme='blue'] input[type='number']:hover,
-:root[data-theme='blue'] input[type='search']:hover,
-:root[data-theme='blue'] select:hover,
-:root[data-theme='blue'] textarea:hover {
+:root[data-theme='rose'] input[type='text']:hover,
+:root[data-theme='rose'] input[type='number']:hover,
+:root[data-theme='rose'] input[type='search']:hover,
+:root[data-theme='rose'] select:hover,
+:root[data-theme='rose'] textarea:hover {
   border-color: var(--line-2);
 }
-:root[data-theme='blue'] input[type='text']:focus,
-:root[data-theme='blue'] input[type='number']:focus,
-:root[data-theme='blue'] input[type='search']:focus,
-:root[data-theme='blue'] select:focus,
-:root[data-theme='blue'] textarea:focus {
+:root[data-theme='rose'] input[type='text']:focus,
+:root[data-theme='rose'] input[type='number']:focus,
+:root[data-theme='rose'] input[type='search']:focus,
+:root[data-theme='rose'] select:focus,
+:root[data-theme='rose'] textarea:focus {
   border-color: var(--accent);
 }
 
-/* Blue only: what is switched on is pale with dark text */
-:root[data-theme='blue'] .btn.is-on,
-:root[data-theme='blue'] .icon-btn.is-on,
-:root[data-theme='blue'] .seg > button.is-on {
+/* Rose only: what is switched on is violet with white text */
+:root[data-theme='rose'] .btn.is-on,
+:root[data-theme='rose'] .icon-btn.is-on,
+:root[data-theme='rose'] .seg > button.is-on {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: none;

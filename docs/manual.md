@@ -155,7 +155,7 @@ Use **Voice** and **Captions** in the left rail.
   they are matched by name); **Collect files into the project folder…** (copies everything the project
   uses into a `media` folder next to it, so the folder can be moved, backed up or handed to someone);
   **Keyboard shortcuts** (also `?`); **About** (version, and a check for a newer one); **Interface size**
-  (100 / 115 / 130%); **Theme** (Dark, Light or Blue: the colours of the app around your slides. The
+  (100 / 115 / 130%); **Theme** (Dark, Light or Rose: the colours of the app around your slides. The
   preview, the thumbnails and the exported video are the same in every theme. The choice is remembered
   on this computer).
 

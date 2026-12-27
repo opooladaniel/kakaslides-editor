@@ -3,12 +3,12 @@
 ## Unreleased
 
 - **Themes.** File menu → Theme: **Dark** (as before, and still the default), **Light** (neutral greys,
-  near-black for selection) and **Blue** (royal blue panels around a deep navy stage and timeline, with pale ice for whatever is switched on). A theme colours the app around
+  near-black for selection) and **Rose** (off-white panels around a lavender stage, with violet for whatever is switched on). A theme colours the app around
   your slides only: the preview, the thumbnails and exported videos are the same in all three. The choice is
   remembered on this computer and the window opens in it from its first frame.
 - Every interface colour that was written out in a component (waveforms, timeline clips, shadows, notices,
   hairlines) now comes from a named value in `assets/themes.css`, with the value it had, so Dark is unchanged.
-- New checks: `npm run e2e:themes`, and unit tests that every piece of text in Light and Blue meets the
+- New checks: `npm run e2e:themes`, and unit tests that every piece of text in Light and Rose meets the
   WCAG AA contrast of 4.5 to 1 on the surfaces it sits on.
 
 ## 2.13.5: fifteen fixes, and faster MP4 exports

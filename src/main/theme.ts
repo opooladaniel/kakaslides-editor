@@ -22,9 +22,9 @@ function fromSettings(): ThemeName {
   }
 }
 
-/** System dialogs, menus and the title bar: light with the light theme, the system's choice with dark (as before) */
+/** System dialogs, menus and the title bar: light with Light and Rose, the system's choice with Dark (as before) */
 function applyToSystem(name: ThemeName): void {
-  nativeTheme.themeSource = name === 'light' ? 'light' : name === 'blue' ? 'dark' : 'system'
+  nativeTheme.themeSource = name === 'dark' ? 'system' : 'light'
 }
 
 export function currentTheme(): ThemeName {

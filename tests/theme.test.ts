@@ -32,7 +32,7 @@ function contrast(a: string, b: string): number {
 
 test('an unknown or missing theme is the dark one', () => {
   assert.equal(themeOf('light'), 'light')
-  assert.equal(themeOf('blue'), 'blue')
+  assert.equal(themeOf('rose'), 'rose')
   for (const v of [undefined, null, '', 'Light', 'sepia', 3, {}]) assert.equal(themeOf(v), 'dark')
 })
 
@@ -63,18 +63,18 @@ test('Dark has the colours it had before themes existed', () => {
   assert.deepEqual(named, written)
 })
 
-test('Light and Blue give every colour a theme can change', () => {
+test('Light and Rose give every colour a theme can change', () => {
   // --shadow-k and --on-slide may be left as they are; everything else must be answered by each theme
   const must = [...Object.keys(named).filter((k) => k !== '--shadow-k' && k !== '--on-slide'), '--bg-0', '--bg-1', '--bg-2', '--bg-3', '--bg-4', '--line', '--line-2', '--text', '--text-2', '--text-3', '--accent', '--accent-weak', '--now', '--danger', '--danger-weak', '--warn', '--warn-weak']
-  for (const id of ['light', 'blue']) {
+  for (const id of ['light', 'rose']) {
     const own = vars(css('themes.css'), `:root[data-theme='${id}']`)
     for (const k of must) assert.ok(k in own, `${id} has no ${k}`)
     assert.equal(own['--on-slide'], undefined, `${id}: what is drawn over the slide stays the same in every theme`)
   }
 })
 
-test('Light and Blue: text can be read (WCAG AA) on every surface it sits on', () => {
-  for (const id of ['light', 'blue']) {
+test('Light and Rose: text can be read (WCAG AA) on every surface it sits on', () => {
+  for (const id of ['light', 'rose']) {
     const t = themed(id)
     for (const bg of ['--bg-0', '--bg-1', '--bg-2', '--bg-3']) {
       for (const fg of ['--text', '--text-2', '--text-3']) assert.ok(contrast(t[fg], t[bg]) >= 4.5, `${id}: ${fg} on ${bg} is ${contrast(t[fg], t[bg]).toFixed(2)}`)

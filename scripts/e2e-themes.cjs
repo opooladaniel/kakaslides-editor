@@ -1,5 +1,5 @@
 /*
- * End-to-end test for the interface themes (Dark, Light, Blue): the Theme row in the File menu
+ * End-to-end test for the interface themes (Dark, Light, Rose): the Theme row in the File menu
  * changes the colours at once, the choice is remembered in the settings file, a reload and the
  * next launch come up in it from the first frame, Dark is what it was before themes existed, and
  * the slide in the preview is the same picture in every theme.
@@ -26,7 +26,7 @@ process.env.KAKA_LIBRARY_DIR = path.join(os.tmpdir(), 'kakaslides-e2e-no-library
 app.setPath('userData', path.join(OUT, 'profile'))
 
 // Stage colour of each theme (--bg-0), as the page reports it and as the window reports it
-const STAGE = { dark: ['rgb(22, 22, 22)', '#161616'], light: ['rgb(218, 218, 218)', '#DADADA'], blue: ['rgb(11, 19, 51)', '#0B1333'] }
+const STAGE = { dark: ['rgb(22, 22, 22)', '#161616'], light: ['rgb(218, 218, 218)', '#DADADA'], rose: ['rgb(226, 214, 238)', '#E2D6EE'] }
 // Dark, exactly as released in 2.13.5: the variables of main.css and the colours that were written out in components
 const DARK = {
   '--bg-0': '#161616', '--bg-1': '#1e1e1e', '--bg-2': '#262626', '--bg-3': '#2f2f2f', '--bg-4': '#3a3a3a',
@@ -125,7 +125,7 @@ app.on('browser-window-created', (_e, win) => {
 
       await openMenu()
       let r = await row()
-      check(JSON.stringify(r.map((b) => b[0])) === '["Dark","Light","Blue"]' && r[0][1] && r[0][2] === 'true' && !r[1][1] && !r[2][1], `File menu: Theme offers Dark, Light and Blue, with Dark switched on (${JSON.stringify(r)})`)
+      check(JSON.stringify(r.map((b) => b[0])) === '["Dark","Light","Rose"]' && r[0][1] && r[0][2] === 'true' && !r[1][1] && !r[2][1], `File menu: Theme offers Dark, Light and Rose, with Dark switched on (${JSON.stringify(r)})`)
 
       // ---- Light ----
       await pick('Light')
@@ -141,17 +141,17 @@ app.on('browser-window-created', (_e, win) => {
       const pictureLight = await preview()
       check(pictureLight === pictureDark, 'the slide in the preview is the same picture as in Dark, pixel for pixel')
 
-      // ---- Blue ----
-      await pick('Blue')
+      // ---- Rose ----
+      await pick('Rose')
       v = await look()
-      check(v.theme === 'blue' && v.stage === STAGE.blue[0], `Blue changes the colours at once (${v.theme}, stage ${v.stage})`)
-      check((await remembered('blue')) === 'blue', `the settings file remembers it (theme: ${settings().theme})`)
-      check(windowIs(win, 'blue'), `the window behind the page follows (${win.getBackgroundColor()})`)
+      check(v.theme === 'rose' && v.stage === STAGE.rose[0], `Rose changes the colours at once (${v.theme}, stage ${v.stage})`)
+      check((await remembered('rose')) === 'rose', `the settings file remembers it (theme: ${settings().theme})`)
+      check(windowIs(win, 'rose'), `the window behind the page follows (${win.getBackgroundColor()})`)
       w = await wave()
-      check(w && w[2] > w[0] + 10 && w[2] > 200, `the waveform was redrawn in the blue theme's colour (${w})`)
+      check(w && w[2] > w[0] + 60 && w[2] > w[1] + 60, `the waveform was redrawn in the rose theme's colour (${w})`)
       check((await preview()) === pictureDark, 'the slide in the preview is still the same picture')
       const now = await js(`const cs = getComputedStyle(document.documentElement); return [cs.getPropertyValue('--now').trim(), cs.getPropertyValue('--bg-0').trim()]`)
-      check(now[0] === '#ff5a4e', `the playhead keeps its red, a brighter one against the blue (${now[0]} on ${now[1]})`)
+      check(now[0] === '#d42820', `the playhead keeps its red (${now[0]} on ${now[1]})`)
 
       // ---- A reload comes back in the same theme, before the page has drawn anything ----
       const early = new Promise((resolve) => win.webContents.once('dom-ready', () => js(`return [document.documentElement.dataset.theme ?? null, getComputedStyle(document.body).backgroundColor]`).then(resolve, () => resolve(null))))
@@ -159,10 +159,10 @@ app.on('browser-window-created', (_e, win) => {
       win.webContents.reload()
       const e = await early
       await loaded
-      check(e && e[0] === 'blue' && e[1] === STAGE.blue[0], `after a reload the page is blue as soon as it exists (${e})`)
+      check(e && e[0] === 'rose' && e[1] === STAGE.rose[0], `after a reload the page is rose as soon as it exists (${e})`)
       await sleep(900)
       v = await look()
-      check(v.theme === 'blue', 'and it stays blue once the editor is up')
+      check(v.theme === 'rose', 'and it stays rose once the editor is up')
 
       // ---- Back to Dark: nothing is left behind ----
       await pick('Dark')
@@ -173,8 +173,8 @@ app.on('browser-window-created', (_e, win) => {
       check(!('theme' in settings()), 'and the settings file no longer names a theme (Dark is the default)')
 
       // ---- The next launch ----
-      await pick('Blue')
-      await remembered('blue')
+      await pick('Rose')
+      await remembered('rose')
       await sleep(300)
       const launch = (expect) => {
         const run = spawnSync(process.execPath, process.argv.slice(1), { env: { ...process.env, KAKA_THEMES_LAUNCH: expect }, encoding: 'utf8', timeout: 90000, killSignal: 'SIGKILL' })
@@ -183,8 +183,8 @@ app.on('browser-window-created', (_e, win) => {
         // Passed: it finished by itself, it checked something, and nothing it checked was wrong
         return { status: run.status, ok: run.status === 0 && lines.filter((l) => l.startsWith('PASS')).length >= 3 && !lines.some((l) => l.startsWith('FAIL')) }
       }
-      const second = launch('blue')
-      check(second.ok, `the next launch came up in Blue (exit code ${second.status})`)
+      const second = launch('rose')
+      check(second.ok, `the next launch came up in Rose (exit code ${second.status})`)
       // A settings file with a theme this version does not know is treated as Dark
       fs.writeFileSync(settingsPath(), JSON.stringify({ showStart: false, theme: 'sepia' }))
       const third = launch('dark')
