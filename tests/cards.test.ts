@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { defaultTierList, newTierItem, normalizeSlides, slideContentImages, tierItemsInOrder } from '../src/renderer/src/types/slide'
 import { buildProfileSlide, buildTierSlide, moveTierItem, nextTierLabel, removeTierItem, tierRevealLength } from '../src/renderer/src/utils/cards'
 import { parseScriptToSlides, serializeSlidesToScript } from '../src/renderer/src/utils/scriptParser'
+import { frameCacheKey, profileStatGrow } from '../src/renderer/src/renderer/renderSlide'
 
 test('character card data is validated on load: clamps stats, drops web images and junk', () => {
   const [s] = normalizeSlides([
@@ -108,4 +109,17 @@ test('the script keeps the layout of cards and tier lists', () => {
   const { slides, warnings } = parseScriptToSlides(text, 30)
   assert.deepEqual(warnings, [])
   assert.deepEqual(slides.map((s) => s.layout), ['profile', 'tierlist'])
+})
+
+test('an exported character card is held still only once every stat bar is full', () => {
+  // The exporter draws a slide's first "still" frame once and repeats it to the end of the slide
+  const [card] = normalizeSlides([{ ...buildProfileSlide(30), durationFrames: 400 }])
+  const stats = card.profile!.stats!
+  assert.ok(stats.length >= 3)
+  let firstStill = -1
+  for (let f = 0; f < card.durationFrames && firstStill < 0; f++) if (frameCacheKey([card], f) !== null) firstStill = f
+  assert.ok(firstStill > 0, 'the card settles at some point')
+  stats.forEach((st, i) => assert.equal(profileStatGrow(card, i, firstStill), 1, `"${st.label}" is still growing in the frame the export repeats`))
+  // …and not a frame later than needed
+  assert.ok(stats.some((_, i) => profileStatGrow(card, i, firstStill - 1) < 1))
 })

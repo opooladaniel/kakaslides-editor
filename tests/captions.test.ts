@@ -208,6 +208,22 @@ test('ducking in the export follows the same curve as the preview, also when str
   assert.ok(Math.abs(early.valueAt(3) - 1) < 1e-9)
 })
 
+import { captionView } from '../src/renderer/src/renderer/renderSlide'
+import { DEFAULT_CAPTION_STYLE } from '../src/renderer/src/utils/captions'
+
+test('a word-by-word caption is never drawn oversized before its first word starts', () => {
+  // A cue that starts a second before its first word (imported subtitles, or after fixing captions from a script)
+  const cues = parseSubtitles('WEBVTT\n\n00:00:01.000 --> 00:00:04.000\n<00:00:02.000>Late <00:00:03.000>start\n')
+  assert.equal(cues[0].start, 1)
+  assert.equal(cues[0].words?.[0].start, 2)
+  const input = { cues, style: { ...DEFAULT_CAPTION_STYLE, enabled: true, mode: 'word' as const }, offsetSec: 0 }
+  for (let frame = 30; frame < 120; frame++) {
+    const view = captionView(input, frame, 30)
+    assert.ok(view, `a caption shows at frame ${frame}`)
+    assert.ok(view.pop >= 0 && view.pop <= 1, `pop ${view.pop} at frame ${frame}`)
+  }
+})
+
 import { wordsToCues } from '../src/renderer/src/utils/captions'
 
 test('wordsToCues splits on sentences, pauses and length, keeping word timings', () => {
