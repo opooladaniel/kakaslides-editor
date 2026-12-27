@@ -119,6 +119,7 @@ interface Window {
     appendAudio: (id: string, chunk: Uint8Array) => Promise<void>
     decodeAudioWindow?: (src: string, startSec: number, durSec: number, sampleRate: number, trueLevel?: boolean) => Promise<Uint8Array>
     measureVoice?: (src: string, peaksPerSecond: number) => Promise<{ durationSec: number; rms: Float32Array; peaks: Float32Array }>
+    measureMusic?: (src: string, fps: number, peaksPerSecond: number) => Promise<{ durationSec: number; peaks: Float32Array; energy: Float32Array; onset: Float32Array } | null>
     sendFrames: (
       chunks: { data?: Uint8Array; key?: string; repeat: number; drop?: string[] }[]
     ) => Promise<{ written: number; missing?: string }>

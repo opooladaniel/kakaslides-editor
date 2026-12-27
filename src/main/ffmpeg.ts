@@ -8,6 +8,7 @@ import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
 import { FrameRepeater, movArgs } from './repeatPackets'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
+import { MUSIC_RATE, MusicMeter } from './musicMeter'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
 /*
@@ -325,6 +326,34 @@ function decodablePath(src: unknown): string {
   }
   if (!filePath || !path.isAbsolute(filePath) || !DECODABLE_EXT.has(path.extname(filePath).toLowerCase())) throw new Error('This file cannot be decoded here.')
   return filePath
+}
+
+/**
+ * Decodes a whole sound file and hands its samples over as they come (interleaved stereo 32-bit
+ * float). FFmpeg turns one channel into two that are 3 dB quieter, so the caller is told.
+ */
+function decodeThrough(filePath: string, rate: number, onSamples: (d: Buffer) => void): Promise<{ mono: boolean; stereo: boolean }> {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(ffmpegBinary(), ['-hide_banner', '-nostats', '-i', filePath, '-vn', '-f', 'f32le', '-ac', '2', '-ar', String(rate), 'pipe:1'], { windowsHide: true })
+    let err = ''
+    let info = ''
+    let got = 0
+    proc.stdout.on('data', (d: Buffer) => {
+      got += d.length
+      onSamples(d)
+    })
+    proc.stderr.on('data', (d: Buffer) => {
+      if (info.length < 20000) info += d.toString()
+      err = (err + d.toString()).slice(-2000)
+    })
+    proc.on('error', reject)
+    proc.on('close', (code) => {
+      const channels = /Stream #0:\d.*Audio:.*\b(mono|stereo)\b/.exec(info.split('Output #0')[0])?.[1]
+      // A damaged file can end in an error after most of it was read: use what there is
+      if (got > 0) resolve({ mono: channels === 'mono', stereo: channels === 'stereo' })
+      else reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
+    })
+  })
 }
 
 function requireSession(sender: WebContents): Session {
@@ -798,6 +827,20 @@ export function registerFfmpegHandlers(): void {
         else reject(new Error(err.trim().split('\n').pop() || `FFmpeg exit ${code}`))
       })
     })
+  })
+
+  // The same for a song: waveform, and what beats and tempo are found from. Null when it has more
+  // than two channels (the window decodes those itself).
+  ipcMain.handle('audio:measureMusic', async (_event, req: { src: string; fps: number; peaksPerSecond: number }) => {
+    const filePath = decodablePath(req?.src)
+    const fps = Number(req.fps)
+    const peaksPerSecond = Math.round(Number(req.peaksPerSecond))
+    if (!(fps >= 1 && fps <= 240) || !(peaksPerSecond >= 1 && peaksPerSecond <= 1000)) throw new Error('Bad request.')
+    const stat = await fs.stat(filePath).catch(() => null)
+    if (!stat?.isFile()) throw new Error('file not found')
+    const meter = new MusicMeter(fps, peaksPerSecond)
+    const { mono, stereo } = await decodeThrough(filePath, MUSIC_RATE, (d) => meter.push(d))
+    return mono || stereo ? meter.done(mono ? Math.SQRT2 : 1) : null
   })
 
   ipcMain.handle('video:encoders', async () => {

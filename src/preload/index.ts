@@ -56,6 +56,9 @@ contextBridge.exposeInMainWorld('videoApi', {
   /** Loudness (20 ms windows) and waveform peaks of a whole recording, without unpacking it in the window */
   measureVoice: (src: string, peaksPerSecond: number): Promise<{ durationSec: number; rms: Float32Array; peaks: Float32Array }> =>
     ipcRenderer.invoke('audio:measureVoice', { src, peaksPerSecond }),
+  /** Waveform peaks, loudness per video frame and onsets of a whole song; null when it is not mono or stereo */
+  measureMusic: (src: string, fps: number, peaksPerSecond: number): Promise<{ durationSec: number; peaks: Float32Array; energy: Float32Array; onset: Float32Array } | null> =>
+    ipcRenderer.invoke('audio:measureMusic', { src, fps, peaksPerSecond }),
   sendFrames: (chunks: ExportFrameChunk[]): Promise<{ written: number; missing?: string }> =>
     ipcRenderer.invoke('video:frames', chunks),
   finishExport: (audioId?: string): Promise<string> => ipcRenderer.invoke('video:finish', audioId),
