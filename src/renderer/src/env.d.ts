@@ -122,6 +122,9 @@ interface Window {
     sendFrames: (
       chunks: { data?: Uint8Array; key?: string; repeat: number; drop?: string[] }[]
     ) => Promise<{ written: number; missing?: string }>
+    openClip?: (src: string, startSec: number, fps: number) => Promise<{ id: number; width: number; height: number; matrix: string | null } | null>
+    nextClipFrame?: (id: number) => Promise<Uint8Array | null>
+    closeClip?: (id: number) => void
     finishExport: (audioId?: string) => Promise<string>
     cancelExport: () => Promise<void>
     savePng: (bytes: Uint8Array, suggestedName?: string) => Promise<string | null>

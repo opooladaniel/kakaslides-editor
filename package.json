@@ -31,6 +31,7 @@
     "build:sfx": "node scripts/sfx/build-sfx.cjs",
     "build:icon": "electron scripts/icon/make-icon.cjs",
     "e2e:files": "electron-vite build && electron scripts/e2e-files.cjs",
+    "e2e:clips": "electron-vite build && electron scripts/e2e-clips.cjs",
     "e2e:startup": "electron-vite build && electron scripts/e2e-startup.cjs",
     "e2e:tempo": "electron-vite build && electron scripts/e2e-tempo.cjs",
     "e2e:exportui": "electron-vite build && electron scripts/e2e-exportui.cjs",

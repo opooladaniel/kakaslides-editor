@@ -114,6 +114,12 @@ jobs:
           if ($failed.Count) { throw "Suites that failed: $($failed -join ', ')" }
           "All suites passed"
 
+      - name: End-to-end suite for video backgrounds
+        shell: pwsh
+        run: |
+          npx electron scripts/e2e-clips.cjs 2>&1 | Tee-Object -FilePath e2e-clips.log | Select-String -Pattern 'PASS|FAIL' | ForEach-Object { $_.Line }
+          if ($LASTEXITCODE -ne 0) { throw "The suite failed (exit code $LASTEXITCODE)" }
+
       - name: Collect the results
         if: always()
         shell: pwsh

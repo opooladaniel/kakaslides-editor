@@ -2,6 +2,7 @@ import { ipcMain, dialog, BrowserWindow, WebContents, powerSaveBlocker } from 'e
 import { spawn, ChildProcessWithoutNullStreams } from 'child_process'
 import fs from 'fs/promises'
 import path from 'path'
+import { registerVideoFrameHandlers } from './videoFrames'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
@@ -335,6 +336,8 @@ export function registerFfmpegHandlers(): void {
       /* no FFmpeg: the export will report it */
     }
   }, 3000)
+
+  registerVideoFrameHandlers(ffmpegBinary, decodablePath)
 
   ipcMain.handle('video:begin', async (event, payload: ExportBeginRequest) => {
     const win = BrowserWindow.fromWebContents(event.sender)
