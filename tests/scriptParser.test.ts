@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseScriptToSlides, serializeSlidesToScript } from '../src/renderer/src/utils/scriptParser'
+import { keepWhatScriptCannotSpell, parseScriptToSlides, serializeSlidesToScript } from '../src/renderer/src/utils/scriptParser'
 import { pathToMediaUrl } from '../src/renderer/src/utils/mediaUrl'
 import { normalizeSlides } from '../src/renderer/src/types/slide'
 
@@ -217,3 +217,25 @@ test('a slide longer than the limit is capped, with a warning (found by the chao
   assert.equal(r.slides[0].durationFrames, 36000)
   assert.ok(r.warnings.some((w) => /longer than one slide can be/.test(w)))
 })
+
+test('an edit in Script mode keeps what the script cannot write: ids, card data and a slide\'s own sound file', () => {
+  const sound = pathToMediaUrl('/sounds/hit.wav')
+  const old = normalizeSlides([
+    { id: 'a', preset: 'black', durationFrames: 30, text: 'One', sfx: 'custom', sfxSrc: sound, sfxGain: 1.2 },
+    { id: 'b', preset: 'red', durationFrames: 30, text: 'Two', sfx: 'custom', sfxSrc: sound },
+    { id: 'c', preset: 'white', durationFrames: 30, text: 'Three' }
+  ])
+  // What the app does on Apply: write the script, the person edits it, read it back
+  const script = serializeSlidesToScript(old).replace('One', 'One, edited').replace(/sfx:custom([^\]]*\] Two)/, 'sfx:none$1')
+  const { slides: parsed } = parseScriptToSlides(script)
+  const next = keepWhatScriptCannotSpell(parsed, old)
+  assert.deepEqual(next.map((s) => s.id), ['a', 'b', 'c'])
+  assert.equal(next[0].text, 'One, edited')
+  assert.equal(next[0].sfx, 'custom')
+  assert.equal(next[0].sfxSrc, sound, 'the sound file survives an unrelated edit')
+  assert.equal(next[0].sfxGain, 1.2)
+  assert.equal(next[1].sfx, 'none')
+  assert.equal(next[1].sfxSrc, undefined, 'a sound switched off in the script does not keep its file')
+  assert.equal(next[2].sfxSrc, undefined)
+})
+

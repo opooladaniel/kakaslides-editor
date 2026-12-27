@@ -21,7 +21,7 @@ import {
 } from './utils/exportSlides'
 import { buildCutoutLayer, buildThumbnail } from './utils/thumbnail'
 import { extendVideoPatch, videoEndFrame } from './utils/timeline'
-import { parseScriptToSlides, serializeSlidesToScript } from './utils/scriptParser'
+import { keepWhatScriptCannotSpell, parseScriptToSlides, serializeSlidesToScript } from './utils/scriptParser'
 import { basename, dirname, mediaUrlToPath, pathToMediaUrl } from './utils/mediaUrl'
 import { ASPECT_RATIOS, AspectRatio, Slide, frameSize, isHexColor, isVideoSrc, normalizeSlides } from './types/slide'
 import { TEMPLATES, buildSlideshow, buildTemplate } from './utils/templates'
@@ -1356,16 +1356,7 @@ export function App(): JSX.Element {
     // Keep each slide's id by position so selection and the random patterns (glitch, shake,
     // grain…) seeded from it don't all change on every Apply
     const old = store().slides
-    // The script can't spell out a character card or tier list, so those keep the data the slide
-    // at the same position already had (as long as it still uses that layout)
-    const keep = (p: Slide, o: Slide | undefined): Slide => {
-      if (!o) return p
-      const next: Slide = { ...p, id: o.id }
-      if (p.layout === 'profile' && o.profile) next.profile = o.profile
-      if (p.layout === 'tierlist' && o.tiers) next.tiers = o.tiers
-      return next
-    }
-    store().setSlides(parsed.map((p, i) => keep(p, old[i]))) // undoable
+    store().setSlides(keepWhatScriptCannotSpell(parsed, old)) // undoable
     setScriptBaseline(scriptText)
     return warnings.length === 0 ? 'applied' : 'warnings'
   }
