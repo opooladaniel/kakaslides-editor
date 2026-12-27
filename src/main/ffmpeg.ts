@@ -5,6 +5,7 @@ import path from 'path'
 import os from 'os'
 import ffmpegPath from 'ffmpeg-static'
 import { VoiceMeter } from './voiceMeter'
+import { FrameRepeater, movArgs } from './repeatPackets'
 import { ENCODER_LABELS, HwEncoder, forgetHwEncoder, videoCodecArgs, workingHwEncoders } from './encoders'
 import { estimateExportBytes, formatBytes } from '../shared/exportEstimate'
 
@@ -102,6 +103,8 @@ interface Session {
   format: keyof typeof FORMATS
   /** The picture is encoded alone; video:finish muxes the audio in */
   audioLater: boolean
+  /** .mov: each picture is encoded once and its frame repeated by a second FFmpeg (see repeatPackets.ts) */
+  repeat?: { frames: FrameRepeater; mux: ChildProcessWithoutNullStreams; saved: Promise<void> }
   /** Keeps the computer awake while the export runs (powerSaveBlocker id) */
   awake?: number
 }
@@ -143,6 +146,7 @@ async function cleanup(s: Session): Promise<void> {
 async function abortSession(s: Session): Promise<void> {
   s.cancelled = true
   s.proc.kill('SIGKILL')
+  s.repeat?.mux.kill('SIGKILL')
   await Promise.race([s.exited, new Promise((r) => setTimeout(r, 3000))])
   await cleanup(s)
 }
@@ -410,6 +414,7 @@ export function registerFfmpegHandlers(): void {
     if (format === 'mp4' && payload.encoder !== 'software' && !payload.retrySoftware)
       encoder = (await workingHwEncoders(ffmpegBinary()))[0] ?? 'libx264'
 
+    const repeatFrames = format === 'mov' && !audioPath
     const args = [
       '-y',
       '-hide_banner',
@@ -493,8 +498,11 @@ export function registerFfmpegHandlers(): void {
       )
       if (audioPath)
         args.push('-map', '1:a:0', ...(prores ? ['-c:a', 'pcm_s16le'] : ['-c:a', 'libopus', '-b:a', '160k']), '-ar', '48000')
-      if (prores && !audioLater) args.push('-movflags', '+faststart')
-      args.push(tempOutPath)
+      if (repeatFrames) args.push('-f', 'rawvideo', 'pipe:1')
+      else {
+        if (prores && !audioLater) args.push('-movflags', '+faststart')
+        args.push(tempOutPath)
+      }
     } else {
     if (audioPath) args.push('-i', audioPath)
     args.push(
@@ -561,6 +569,30 @@ export function registerFfmpegHandlers(): void {
         resolve(code)
       })
     })
+    if (repeatFrames) {
+      const frames = new FrameRepeater(width, height, fps)
+      const mux = spawn(ffmpegBinary(), ['-y', '-hide_banner', '-loglevel', 'error', ...movArgs(fps, tempOutPath, !audioLater)], { windowsHide: true })
+      mux.stderr.on('data', (d: Buffer) => {
+        s.stderr = (s.stderr + d.toString()).slice(-6000)
+      })
+      const written = new Promise<void>((resolve, reject) => {
+        mux.on('error', reject)
+        mux.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`FFmpeg could not write the .mov (exit ${code})`))))
+      })
+      written.catch(() => {})
+      const saved = frames
+        .run(proc.stdout, mux.stdin)
+        .then(() => written)
+        .catch((err) => {
+          // Neither is of use without the other
+          mux.kill('SIGKILL')
+          proc.kill('SIGKILL')
+          s.stderr = `${s.stderr}\n${err instanceof Error ? err.message : String(err)}`
+          throw err
+        })
+      saved.catch(() => {})
+      s.repeat = { frames, mux, saved }
+    }
     proc.stderr.on('data', (d: Buffer) => {
       s.stderr = (s.stderr + d.toString()).slice(-6000)
     })
@@ -660,6 +692,12 @@ export function registerFfmpegHandlers(): void {
         if (!buf) return { missing: chunk.key, written: s.framesWritten }
       }
       if (!buf) throw new Error('Frame chunk has no pixels.')
+      if (s.repeat) {
+        s.repeat.frames.expect(repeat)
+        await writeChunk(s, buf)
+        s.framesWritten += repeat
+        continue
+      }
       for (let i = 0; i < repeat; i++) {
         await writeChunk(s, buf)
         s.framesWritten++
@@ -763,6 +801,12 @@ export function registerFfmpegHandlers(): void {
       const code = await s.exited
       if (s.cancelled) throw new Error('EXPORT_CANCELLED')
       if (code !== 0) throw ffmpegFailure(s)
+      if (s.repeat) {
+        await s.repeat.saved.catch(() => {
+          throw s.cancelled ? new Error('EXPORT_CANCELLED') : ffmpegFailure(s)
+        })
+        if (s.repeat.frames.written !== s.framesWritten) throw new Error(`The video came out with ${s.repeat.frames.written} frames instead of ${s.framesWritten}.`)
+      }
       let result = s.tempOutPath
       const upload = s.audioLater && audioId ? takeAudioUpload(String(audioId), event.sender) : null
       if (upload) {
@@ -785,7 +829,9 @@ export function registerFfmpegHandlers(): void {
     if (!s || s.owner !== event.sender) return
     s.cancelled = true
     s.proc.kill('SIGKILL')
+    s.repeat?.mux.kill('SIGKILL')
     await s.exited
+    await s.repeat?.saved.catch(() => {})
     await cleanup(s)
   })
 
