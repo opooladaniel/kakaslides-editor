@@ -10,6 +10,8 @@
   hairlines) now comes from a named value in `assets/themes.css`, with the value it had, so Dark is unchanged.
 - New checks: `npm run e2e:themes`, and unit tests that every piece of text in Light and Rose meets the
   WCAG AA contrast of 4.5 to 1 on the surfaces it sits on.
+- **348 lines of dead code deleted** (unused icons, styles and helpers, two IPC handlers nothing called, a
+  scratch script, guards that could not fire). Nothing behaves differently.
 
 ## 2.13.5: fifteen fixes, and faster MP4 exports
 

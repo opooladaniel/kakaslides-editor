@@ -23,11 +23,17 @@ the Dec 21 review turned up, except what is listed under "Still open".
   its extra time encoding the sound.
 - **From the read-through of the whole codebase (Dec 27):** 44 smaller bugs are known and not fixed yet
   (wrong tooltips, small display glitches, undo quirks, edge cases in hand-edited project files); about
-  420 lines of dead code could be deleted and several duplicated pieces merged; a number of end-to-end
+  70 lines of dead code could still be deleted (the rest went on Dec 27) and several duplicated pieces merged; a number of end-to-end
   checks are weaker than their names and the type check does not cover the test files.
 - Ideas noticed while building 2.13: a pause-aware music check (how loud the music gets between
   sentences, where ducking lets go); in-and-out marks on the timeline as another way to pick an export
   range; a list of earlier versions inside the app instead of a file dialog.
+
+## Done since 2.13.5, not released yet (Dec 27, 2026)
+
+- **Themes**: File → Theme offers Dark (unchanged, the default), Light and Rose (off-white panels, a
+  lavender stage, violet for whatever is switched on). The slides and exports look the same in each.
+- **348 lines of dead code deleted**, with no change in how the app behaves.
 
 ## Done in 2.13.5 (Dec 27, 2026): fixes
 
@@ -134,10 +140,10 @@ drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
 
 ## How it is tested
 
-- Unit tests: 199.
-- 20 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
+- Unit tests: 204.
+- 21 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
   transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
-  files, startup, tempo, clips, held. All but the listening test run on two fresh Windows machines on every push.
+  files, startup, tempo, clips, held, themes. All but the listening test run on two fresh Windows machines on every push.
 - Listening test (`npm run e2e:listen`): records the sound the preview really plays and measures it:
   no gap or click at a split, a smooth crossfade, clips starting and stopping on time, playhead in sync.
 - Packaged-app check (`npm run smoke:packaged`): starts the built app as on a first launch (start
