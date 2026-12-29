@@ -195,6 +195,7 @@
 /* Rose only: what is switched on is violet with white text */
 :root[data-theme='rose'] .btn.is-on,
 :root[data-theme='rose'] .icon-btn.is-on,
+:root[data-theme='rose'] .tile.is-on,
 :root[data-theme='rose'] .seg > button.is-on {
   background: var(--accent);
   color: var(--on-accent);

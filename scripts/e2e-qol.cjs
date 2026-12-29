@@ -246,6 +246,27 @@ app.on('browser-window-created', (_e, win) => {
         await new Promise((r) => setTimeout(r, 200))
         return window.__kaka.useEditorStore.getState().slides[0].fontSizeScale`)
       check(back === 1, `double-clicking the text Size slider puts it back to 1.00× (${back})`)
+
+      // The inspector's Motion & sound tab: every choice is a tile in view, not a line in a drop-down
+      await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide(st.slides[1].id); await new Promise((r) => setTimeout(r, 200))
+        document.querySelector('[data-tab=motion]').click(); await new Promise((r) => setTimeout(r, 400))`)
+      const slide1 = () => js(`const s = window.__kaka.useEditorStore.getState().slides[1]; return { tr: s.transition ?? null, anim: s.animation ?? null, cam: s.camera ?? null, sfx: s.sfx ?? null }`)
+      const tile = (group, choice) => js(`document.querySelector('[data-testid=${group}] [data-choice="${choice}"]').click(); await new Promise((r) => setTimeout(r, 250))`)
+      const tiles = await js(`return ['transition-tiles', 'animation-tiles', 'camera-tiles', 'sfx-tiles'].map((g) => document.querySelectorAll('[data-testid=' + g + '] [role=radio]').length)`)
+      check(tiles[0] === 17 && tiles[1] === 10 && tiles[2] === 7 && tiles[3] === 18, `the tab shows every transition, text animation, camera move and sound as a tile (${tiles.join(', ')})`)
+      const pictures = await js(`return [...document.querySelectorAll('[data-testid=transition-tiles] canvas')].filter((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i + 3] > 0 ? 1 : 0; return n > c.width * c.height * 0.9 }).length`)
+      check(pictures === 17, `each transition tile has its picture drawn (${pictures} of 17)`)
+      await tile('transition-tiles', 'ink')
+      await tile('animation-tiles', 'punch')
+      await tile('camera-tiles', 'zoom-in')
+      await tile('sfx-tiles', 'drum')
+      let m = await slide1()
+      check(m.tr === 'ink' && m.anim === 'punch' && m.cam === 'zoom-in' && m.sfx === 'drum', `clicking a tile chooses it (${JSON.stringify(m)})`)
+      check(await js(`return document.querySelector('[data-testid=transition-tiles] [data-choice=ink]').getAttribute('aria-checked') === 'true' && document.querySelectorAll('[data-testid=transition-tiles] [aria-checked=true]').length === 1`), 'the chosen tile, and only it, is marked as chosen')
+      await js(`for (const b of [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Reset')) b.click(); await new Promise((r) => setTimeout(r, 300))`)
+      m = await slide1()
+      check(m.tr === null && m.anim === null && m.cam === null && m.sfx === null, `Reset in each group's header puts it back to nothing chosen (${JSON.stringify(m)})`)
+      check(await js(`return [...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Reset').length`) === 0, 'Reset shows only while something is chosen')
     } catch (err) {
       check(false, `crashed: ${err && err.stack ? err.stack : err}`)
     }

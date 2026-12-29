@@ -145,7 +145,10 @@ Use **Voice** and **Captions** in the left rail.
 - **Left rail:** **Add** (slides, templates, a slideshow from files), **Music**, **Voice** and **Captions**. Each
   opens a drawer, and clicking the icon again closes it.
 - **Middle:** the preview, with play controls under it.
-- **Right:** the selected slide, with **Text**, **Look** and **Motion & sound** tabs.
+- **Right:** the selected slide, with **Text**, **Look** and **Motion & sound** tabs. On **Motion & sound**
+  every choice is a tile in view: transitions show a small picture and play when you point at them, a
+  sound plays when you choose it (click it again to hear it again), and **Reset** in a group's header
+  puts that group back to nothing chosen.
 - **Bottom:** the timeline (split, duplicate, delete, beat snapping, zoom).
 
 ![The editor](screenshots/ui-editor.png)

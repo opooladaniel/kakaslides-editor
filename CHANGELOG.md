@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The Motion & sound tab shows its choices instead of hiding them in drop-downs.** Transitions, text
+  animations, camera moves and sounds are tiles. A transition tile shows a small picture drawn by the same
+  code that draws it in the video, and plays when you point at it. Choosing a sound plays it. Each group
+  has a Reset in its header while something is chosen.
 - **Cultivation pack, part one.** Five motion graphics in a new **Cultivation** group (Add → Motion
   graphics): heavenly tribulation, breakthrough beam, formation array, flying swords and qi aura. Six
   transitions: sword slash, ink bleed, lightning strike, mist, formation circle and talisman burn
