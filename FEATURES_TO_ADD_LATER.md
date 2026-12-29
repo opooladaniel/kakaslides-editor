@@ -34,6 +34,15 @@ the Dec 21 review turned up, except what is listed under "Still open".
 - **Themes**: File → Theme offers Dark (unchanged, the default), Light and Rose (off-white panels, a
   lavender stage, violet for whatever is switched on). The slides and exports look the same in each.
 - **348 lines of dead code deleted**, with no change in how the app behaves.
+- **Cultivation pack, part one**: motion graphics for heavenly tribulation, breakthrough beam, formation
+  array, flying swords and qi aura; an Everyday group (petals, leaves, rain, snow, fireflies, sky lanterns,
+  steam, sunbeams); and six transitions (sword slash, ink bleed, lightning strike, mist, formation circle,
+  talisman burn). Still to do: four transitions, eight motion graphics, text animations, camera moves,
+  cards, looks and sounds.
+- **Editor quality of life, batch 1**: track headers at the left of the timeline, drag across empty
+  timeline to select slides, a right-click menu on slides, copy and paste, and the keys other editors use
+  (Q and W, Ctrl+B, = - 0, N, Up and Down). Next: the inspector rebuilt around tiles that show each
+  choice, mute saved with the project, and selection and menus for layer and music clips.
 
 ## Done in 2.13.5 (Dec 27, 2026): fixes
 
@@ -140,10 +149,10 @@ drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
 
 ## How it is tested
 
-- Unit tests: 211.
-- 22 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
+- Unit tests: 213.
+- 23 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
   transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
-  files, startup, tempo, clips, held, themes, qol. All but the listening test run on two fresh Windows machines on every push.
+  files, startup, tempo, clips, held, themes, qol, effects. All but the listening test run on two fresh Windows machines on every push.
 - Listening test (`npm run e2e:listen`): records the sound the preview really plays and measures it:
   no gap or click at a split, a smooth crossfade, clips starting and stopping on time, playhead in sync.
 - Packaged-app check (`npm run smoke:packaged`): starts the built app as on a first launch (start
