@@ -1,6 +1,6 @@
 # Kakaslides Editor: features list and where each one stands
 
-Updated Dec 27, 2026 (version 2.13.5, on Electron 45). The original list is built, and so is everything
+Updated Dec 29, 2026 (version 2.14.0, on Electron 45). The original list is built, and so is everything
 the Dec 21 review turned up, except what is listed under "Still open".
 
 ## Still open
@@ -29,7 +29,7 @@ the Dec 21 review turned up, except what is listed under "Still open".
   sentences, where ducking lets go); in-and-out marks on the timeline as another way to pick an export
   range; a list of earlier versions inside the app instead of a file dialog.
 
-## Done since 2.13.5, not released yet (Dec 27, 2026)
+## Done in 2.14.0 (Dec 29, 2026): the Cultivation Pack, themes, timeline and panels
 
 - **Themes**: File → Theme offers Dark (unchanged, the default), Light and Rose (off-white panels, a
   lavender stage, violet for whatever is switched on). The slides and exports look the same in each.

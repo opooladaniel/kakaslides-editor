@@ -1,58 +1,69 @@
 # Changelog
 
-## Unreleased
+## 2.14.0: the Cultivation Pack, themes, and a timeline that works like one
 
-- **Six sounds for cultivation stories**: gong, temple bell (a struck singing bowl), sword unsheathe,
-  thunder, wind chimes and a string pluck. Real CC0 recordings by Joseph Sardin (BigSoundBank.com), as
-  the other built-in sounds are; see `scripts/sfx/CREDITS.md`. This finishes the cultivation pack.
-- **Timeline, more of the small things.** The Music and Voice rows are always there; an empty one says
-  what to drop on it, and a recording dropped on the empty Voice row becomes the voiceover. The speaker
-  beside Music or Voice now switches the lane off for exports too, is saved with the project, and the
-  Export page shows a lane that is off with a button to switch it back on. Right-click works everywhere
-  on the timeline: layers, music clips, markers and empty timeline each have a menu. `Ctrl+C`, `Ctrl+X`,
-  `Ctrl+V` and `Ctrl+D` work on the selected layer or music clip (a pasted one starts at the playhead).
-  Double-click a slide to type its words.
-- **Panels.** Click the number beside any slider to type an exact value (`↑`/`↓` step it, `Esc` leaves it
-  alone). Fonts are tiles, each in its own face. Ornament, text jitter and vignette strength are choices
-  side by side instead of drop-downs.
-- Changed: a lane switched off with its speaker used to affect the preview only. It now also leaves the
-  lane out of exported videos.
-- **Cultivation pack, part two.** Ten more motion graphics in the Cultivation group: sword-qi crescents,
-  golden core, talisman flurry, lotus bloom, ink splash, spirit dragon, rising spirit qi, domain (drains
-  the colour outside a circle), sect emblem and a paper map with a route that inks itself from place to
-  place. Four transitions: qi shockwave, scroll unroll, mirror shatter, petal storm. Five text animations:
-  brush on, seal stamp, burn in, jade shimmer, qi pulse. Two camera moves: impact zoom and heavenly descent.
-  Three looks on the Look tab: ink wash, scroll border, and gold leaf for *starred* words. Five cards under
-  Templates: technique, breakthrough, versus, sect emblem, map with a route.
-- A template can now bring a motion graphic with it; the slide and the graphic are one undo step.
+### Cultivation Pack
+
+Everything is in the app's own lists; nothing to install. In a script the names in brackets work.
+
+- **15 motion graphics** in a new **Cultivation** group (Add → Motion graphics): heavenly tribulation,
+  breakthrough beam, formation array, flying swords, qi aura, sword-qi crescents, golden core, talisman
+  flurry, lotus bloom, ink splash, spirit dragon, rising spirit qi, domain (drains the colour outside a
+  circle), sect emblem, and a paper map with a route that inks itself from place to place.
+- **10 transitions**: sword slash, ink bleed, lightning strike, mist, formation circle, talisman burn, qi
+  shockwave, scroll unroll, mirror shatter, petal storm (`tr:slash`, `ink`, `lightning`, `mist`,
+  `formation`, `burn`, `shockwave`, `scroll`, `shatter`, `petals`).
+- **5 text animations**: brush on, seal stamp, burn in, jade shimmer, qi pulse (`anim:brush`, `stamp`,
+  `ember`, `shimmer`, `pulse`).
+- **2 camera moves**: impact zoom and heavenly descent (`cam:slam`, `cam:descent`).
+- **3 looks**: ink wash and scroll border on the Look tab, gold leaf for *starred* words on the Text tab
+  (`inkwash`, `scrollborder`, `goldleaf`).
+- **5 cards** under Templates: technique, breakthrough, versus, sect emblem, map with a route. A template
+  can now bring a motion graphic with it; the slide and the graphic are one undo step.
+- **6 sounds**: gong, temple bell (a struck singing bowl), sword unsheathe, thunder, wind chimes and a
+  string pluck. Real CC0 recordings by Joseph Sardin (BigSoundBank.com), as the other built-in sounds
+  are; see `scripts/sfx/CREDITS.md`.
+
+### Also new
+
+- **Everyday** motion graphics for quiet scenes: falling petals, falling leaves, rain, snow, fireflies,
+  sky lanterns, steam and sunbeams. The app now has 51 motion graphics.
+- **Themes.** File menu → Theme: **Dark** (as before, and still the default), **Light** (neutral greys,
+  near-black for selection) and **Rose** (off-white panels around a lavender stage, with violet for
+  whatever is switched on). A theme colours the app around your slides only: the preview, the thumbnails
+  and exported videos are the same in all three. The choice is remembered on this computer.
+- **Track headers.** Each lane has its name at the left edge of the timeline (Layers, Slides, Music,
+  Voice, Captions); click a name to open its panel. The Music and Voice rows are always there: an empty
+  one says what to drop on it, and a recording dropped on the empty Voice row becomes the voiceover.
+- **Lane speakers.** The speaker beside Music or Voice switches that lane off: silent while you edit and
+  left out of exported videos. It is saved with the project, and the Export page shows a lane that is off
+  with a button to switch it back on.
+- **Select by dragging.** Drag across an empty part of the Layers row to select every slide under the
+  band (`Shift` adds), then `Delete` removes them in one undo step.
+- **Right-click everywhere on the timeline**: slides, layers, music clips, markers and empty timeline each
+  have a menu.
+- **Copy and paste.** `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` work on slides and on the selected layer or
+  music clip (a pasted layer or clip starts at the playhead).
+- **More shortcuts:** `↑`/`↓` previous or next slide (`Shift` grows the selection), `Shift+Home`/`End`
+  select to the first or last slide, `Q`/`W` trim the slide to the playhead, `Ctrl+B` splits like `S`,
+  `=`/`-`/`0` zoom the timeline, `N` toggles the beat magnet. Every timeline button's tooltip names its key.
+- **Double-click** a slide to type its words, and a slider to put it back to its usual value.
 - **The Motion & sound tab shows its choices instead of hiding them in drop-downs.** Transitions, text
   animations, camera moves and sounds are tiles. A transition tile shows a small picture drawn by the same
   code that draws it in the video, and plays when you point at it. Choosing a sound plays it. Each group
   has a Reset in its header while something is chosen.
-- **Cultivation pack, part one.** Five motion graphics in a new **Cultivation** group (Add → Motion
-  graphics): heavenly tribulation, breakthrough beam, formation array, flying swords and qi aura. Six
-  transitions: sword slash, ink bleed, lightning strike, mist, formation circle and talisman burn
-  (`tr:slash`, `ink`, `lightning`, `mist`, `formation`, `burn` in a script).
-- **Everyday** motion graphics for quiet scenes: falling petals, falling leaves, rain, snow, fireflies,
-  sky lanterns, steam and sunbeams.
-- **Themes.** File menu → Theme: **Dark** (as before, and still the default), **Light** (neutral greys,
-  near-black for selection) and **Rose** (off-white panels around a lavender stage, with violet for whatever is switched on). A theme colours the app around
-  your slides only: the preview, the thumbnails and exported videos are the same in all three. The choice is
-  remembered on this computer and the window opens in it from its first frame.
-- Every interface colour that was written out in a component (waveforms, timeline clips, shadows, notices,
-  hairlines) now comes from a named value in `assets/themes.css`, with the value it had, so Dark is unchanged.
-- New checks: `npm run e2e:themes`, and unit tests that every piece of text in Light and Rose meets the
-  WCAG AA contrast of 4.5 to 1 on the surfaces it sits on.
-- **348 lines of dead code deleted** (unused icons, styles and helpers, two IPC handlers nothing called, a
+- **Type a number.** Click the number beside any slider to type an exact value (`↑`/`↓` step it, `Esc`
+  leaves it alone). Fonts are tiles, each in its own face. Ornament, text jitter and vignette strength are
+  choices side by side.
+
+### Under the hood
+
+- Every interface colour that was written out in a component now comes from a named value in
+  `assets/themes.css`, with the value it had, so Dark is unchanged.
+- 348 lines of dead code deleted (unused icons, styles and helpers, two IPC handlers nothing called, a
   scratch script, guards that could not fire). Nothing behaves differently.
-- **Timeline, the small things.** Each lane has its name at the left edge (Layers, Slides, Music, Voice,
-  Captions): click a name to open its panel, and the speaker beside Music or Voice silences it while you
-  edit (exports are not affected). Drag across an empty part of the Layers row to select every slide under
-  the band, then Delete removes them in one undo step. Right-click a slide for a menu.
-- **More shortcuts:** `↑`/`↓` previous or next slide (`Shift` grows the selection), `Shift+Home`/`End`
-  select to the first or last slide, `Ctrl+C`/`X`/`V` copy, cut and paste slides, `Q`/`W` trim the slide to
-  the playhead, `Ctrl+B` splits like `S`, `=`/`-`/`0` zoom the timeline, `N` toggles the beat magnet. Every
-  timeline button's tooltip names its key. Double-click a slider to put it back to its usual value.
+- New checks: `npm run e2e:themes`, `e2e:effects` and `e2e:qol`, and unit tests that every piece of text
+  in Light and Rose meets the WCAG AA contrast of 4.5 to 1 on the surfaces it sits on.
 
 ## 2.13.5: fifteen fixes, and faster MP4 exports
 

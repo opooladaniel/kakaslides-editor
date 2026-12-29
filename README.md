@@ -8,6 +8,22 @@ A desktop video editor for animated title cards, transitions and web-novel slide
 
 Built on [Kakaslides](https://github.com/branlok/kakaslides) by [branlok](https://github.com/branlok), the web app for Monogatari / Shaft-style cards.
 
+## New in 2.14: the Cultivation Pack
+
+![The Cultivation Pack title, then a formation array, a golden core, a domain, a mirror-shatter transition, a technique card and a breakthrough card](docs/screenshots/cultivation-pack.gif)
+
+Built in for cultivation and fantasy web-novel videos:
+
+- **15 motion graphics:** tribulation lightning, formation array, flying swords, golden core, spirit dragon, lotus bloom, a domain that drains the colour around it, a sect emblem, a map with a route that inks itself, and more.
+- **10 transitions:** sword slash, ink bleed, lightning strike, mist, talisman burn, qi shockwave, scroll unroll, mirror shatter, petal storm, formation circle.
+- **5 text animations, 2 camera moves and 3 looks:** brush on, seal stamp, impact zoom, ink wash, gold leaf and others.
+- **5 cards:** technique, breakthrough, versus, sect emblem, map with a route.
+- **6 sounds:** gong, temple bell, sword unsheathe, thunder, wind chimes, string pluck.
+
+**[Watch the 43-second trailer](https://github.com/opooladaniel/kakaslides-editor/releases/download/v2.14.0/Cultivation-Pack-Trailer.mp4)** (made in the app).
+
+Also in 2.14: Light and Rose themes, named lanes on the timeline, right-click menus, drag to select, and numbers you can type beside every slider. See the [changelog](CHANGELOG.md).
+
 ## Highlights
 
 - **Animated cards:** text animations, camera moves, transitions and 51 motion graphics, from embers and nebulas to tribulation lightning and falling petals.
