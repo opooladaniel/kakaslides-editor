@@ -6,6 +6,7 @@ import { duckGainAt, voiceAnalysisIfReady } from '../utils/speech'
 import { endFadeGain } from '../utils/musicClips'
 import { fitMusicClip } from '../utils/musicAnalysis'
 import { musicClockFrame, pauseMusic, syncMusic } from '../utils/musicPlayback'
+import { usePreviewMute } from '../store/usePreviewMute'
 
 /** Sound events per slide list (recomputed only when the slides change) */
 let cachedFor: { slides: Slide[]; fps: number; events: SfxEvent[] } | null = null
@@ -70,6 +71,7 @@ export function usePlaybackLoop(voiceRef?: React.RefObject<HTMLAudioElement | nu
       const analysis = state.duckMusic && hasVoice ? voiceAnalysisIfReady(state.voiceSrc) : null
       const duck = analysis ? duckGainAt(analysis.regions, frame / fps - state.voiceOffsetSec, state.duckAmount) : 1
       const end = state.bgmFadeOut ? endFadeGain(frame / fps, getTotalFrames(state.slides) / fps) : 1
+      if (usePreviewMute.getState().music) return 0
       return Math.max(0, Math.min(1, state.bgmVolume * duck * end))
     }
 
@@ -77,7 +79,7 @@ export function usePlaybackLoop(voiceRef?: React.RefObject<HTMLAudioElement | nu
     const syncVoice = (frame: number, hard: boolean) => {
       if (!voice || !hasVoice) return
       const st = useEditorStore.getState()
-      voice.volume = Math.max(0, Math.min(1, st.voiceVolume))
+      voice.volume = usePreviewMute.getState().voice ? 0 : Math.max(0, Math.min(1, st.voiceVolume))
       const t = frame / fps - st.voiceOffsetSec
       const dur = Number.isFinite(voice.duration) ? voice.duration : Infinity
       if (t < 0 || t >= dur) {

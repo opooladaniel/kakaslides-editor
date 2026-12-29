@@ -343,12 +343,18 @@ what happened.
 | `[` / `]` | Previous / next marker |
 | `←` / `→` (`Shift` = ×10) | Step frames |
 | `Home` / `End` | Jump to start / end |
-| `PageUp` / `PageDown` | Previous / next slide |
-| `S` | Split the slide at the playhead (or the selected music clip, when the playhead is inside it) |
+| `↑` / `↓`, or `PageUp` / `PageDown` | Previous / next slide |
+| `=` / `-` / `0` | Zoom the timeline in / out / back to the whole video |
+| `S` or `Ctrl/Cmd + B` | Split the slide at the playhead (or the selected music clip, when the playhead is inside it) |
+| `Q` / `W` | Trim the slide under the playhead: cut off what comes before it / after it |
+| `Ctrl/Cmd + C` / `X` / `V` | Copy / cut / paste slides (they go in after the selected slide) |
 | `F` | Fullscreen preview |
 | `Delete` | Delete the selected layer, music clip, slide, or slides |
 | `Ctrl/Cmd + click`, `Shift + click` | Select several slides (the panel then edits them all) |
+| `Shift + ↑` / `↓` | Grow or shrink the selection by one slide |
+| `Shift + Home` / `End` | Select from here to the first / last slide |
 | `Ctrl/Cmd + A` | Select every slide |
+| `N` | Beat magnet on / off |
 | `Esc` | Leave the selected layer / clear a multi-selection |
 | `Ctrl/Cmd + D` | Duplicate slide |
 | `Alt + ←` / `→` | Move the selected slide one place earlier / later |
@@ -360,7 +366,12 @@ what happened.
 | `Ctrl/Cmd + E` | Export page |
 
 Timeline: drag a slide's right edge to trim it (snaps to beats), drag slides to reorder, drag on
-the ruler or waveform to scrub, and use Zoom for frame-level work. Yellow wedges show transitions,
+the ruler or waveform to scrub, and use Zoom for frame-level work. Each lane is named at its left
+edge; click a name to open its panel, and use the speaker beside Music or Voice to silence it while
+you edit (exports are not affected). Drag across an empty part of the Layers row to select every
+slide under the band (`Shift` adds to the selection), then `Delete` removes them in one step.
+Right-click a slide for split, trim, copy, paste, duplicate and delete. Double-click a slider in the
+panels to put it back to its usual value. Yellow wedges show transitions,
 ✦ marks a text animation, ⤢ a camera move, ▶ a video background.
 
 If the app closes with unsaved work (a crash, or "Discard changes"), the next launch offers to

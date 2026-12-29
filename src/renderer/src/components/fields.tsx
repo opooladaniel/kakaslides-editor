@@ -9,6 +9,7 @@ export function Slider({
   max,
   step,
   format,
+  reset,
   onChange
 }: {
   label: string
@@ -17,16 +18,22 @@ export function Slider({
   max: number
   step: number
   format: (v: number) => string
+  /** The usual value: double-clicking the slider or its number goes back to it */
+  reset?: number
   onChange: (v: number) => void
 }): JSX.Element {
+  const back = reset === undefined ? undefined : () => onChange(reset)
+  const hint = reset === undefined ? undefined : `Double-click to go back to ${format(reset)}`
   return (
     <div className="row">
       <span className="row-label" title={text}>
         {text}
       </span>
       <div className="row-value">
-        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} aria-label={text} />
-        <span className="num">{format(value)}</span>
+        <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} onDoubleClick={back} title={hint} aria-label={text} />
+        <span className="num" onDoubleClick={back} title={hint} style={back ? { cursor: 'default' } : undefined}>
+          {format(value)}
+        </span>
       </div>
     </div>
   )

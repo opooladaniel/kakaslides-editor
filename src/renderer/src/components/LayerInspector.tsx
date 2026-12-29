@@ -68,7 +68,7 @@ export function LayerInspector(): JSX.Element | null {
             <ColorField label="Colour" value={layer.color} fallback={preset.color} onChange={(v) => patch({ color: v ?? preset.color })} />
             {preset.color2 && <ColorField label="Second colour" value={layer.color2} fallback={preset.color2} onChange={(v) => patch({ color2: v ?? preset.color2 })} />}
             <Slider label="Amount" value={layer.amount ?? preset.amount} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => patch({ amount: v })} />
-            <Slider label="Speed" value={layer.speed ?? 1} min={0.1} max={3} step={0.05} format={(v) => `${v.toFixed(2)}×`} onChange={(v) => patch({ speed: v })} />
+            <Slider label="Speed" reset={1} value={layer.speed ?? 1} min={0.1} max={3} step={0.05} format={(v) => `${v.toFixed(2)}×`} onChange={(v) => patch({ speed: v })} />
             {!preset.fullFrame && <Slider label="Size" value={layer.size ?? preset.size} min={0.05} max={1.5} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => patch({ size: v })} />}
             {preset.text !== undefined && (
               <label className="row" style={{ alignItems: 'flex-start' }}>
@@ -193,11 +193,11 @@ export function LayerInspector(): JSX.Element | null {
           </div>
           {!inside && <p className="hint" style={{ margin: '0 0 4px' }}>Move the playhead into this layer to change where it is.</p>}
           <fieldset disabled={!inside} style={{ border: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <Slider label="Left ↔ right" value={t.x} min={-0.25} max={1.25} step={0.001} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ x: v })} />
-            <Slider label="Up ↕ down" value={t.y} min={-0.25} max={1.25} step={0.001} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ y: v })} />
-            <Slider label="Scale" value={t.scale} min={0.05} max={5} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ scale: v })} />
-            <Slider label="Rotation" value={t.rotation} min={-180} max={180} step={1} format={(v) => `${Math.round(v)}°`} onChange={(v) => setTf({ rotation: v })} />
-            <Slider label="Opacity" value={t.opacity} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ opacity: v })} />
+            <Slider label="Left ↔ right" reset={0.5} value={t.x} min={-0.25} max={1.25} step={0.001} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ x: v })} />
+            <Slider label="Up ↕ down" reset={0.5} value={t.y} min={-0.25} max={1.25} step={0.001} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ y: v })} />
+            <Slider label="Scale" reset={1} value={t.scale} min={0.05} max={5} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ scale: v })} />
+            <Slider label="Rotation" reset={0} value={t.rotation} min={-180} max={180} step={1} format={(v) => `${Math.round(v)}°`} onChange={(v) => setTf({ rotation: v })} />
+            <Slider label="Opacity" reset={1} value={t.opacity} min={0} max={1} step={0.01} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => setTf({ opacity: v })} />
             <div style={{ display: 'flex', gap: 6, paddingLeft: 90 }}>
               <button className="btn btn-sm" onClick={() => setTf({ x: 0.5, y: 0.5 })}>
                 Centre

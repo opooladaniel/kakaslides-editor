@@ -29,7 +29,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }): JSX.Eleme
         ))}
       </div>
       <p className="hint" style={{ margin: 0 }}>
-        Shortcuts wait while you type in a field. On the timeline: drag a slide’s right edge to trim it, drag slides to reorder, drag on the ruler to scrub.
+        Shortcuts wait while you type in a field. On the timeline: drag a slide’s right edge to trim it, drag slides to reorder, drag on the ruler to scrub, drag across an empty part of the Layers row to select every slide under the band, and right-click a slide for a menu.
       </p>
     </Modal>
   )

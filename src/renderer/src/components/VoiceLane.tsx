@@ -69,11 +69,12 @@ export const VoiceLane = memo(function VoiceLane({ analysis, captions, viewFrame
       {analysis && (
         <canvas
           ref={canvasRef}
+          data-lane="voice"
           style={{ width: widthPx, height: WAVE_H, display: 'block', background: 'var(--bg-0)', pointerEvents: 'none' }}
         />
       )}
       {captions.length > 0 && (
-        <div style={{ position: 'relative', height: CAP_H, background: 'var(--bg-0)', overflow: 'hidden' }}>
+        <div data-lane="captions" style={{ position: 'relative', height: CAP_H, background: 'var(--bg-0)', overflow: 'hidden' }}>
           {blocks.map(({ c, left, w }) => (
             <div
               key={c.id}

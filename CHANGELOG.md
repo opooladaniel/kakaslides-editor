@@ -18,6 +18,14 @@
   WCAG AA contrast of 4.5 to 1 on the surfaces it sits on.
 - **348 lines of dead code deleted** (unused icons, styles and helpers, two IPC handlers nothing called, a
   scratch script, guards that could not fire). Nothing behaves differently.
+- **Timeline, the small things.** Each lane has its name at the left edge (Layers, Slides, Music, Voice,
+  Captions): click a name to open its panel, and the speaker beside Music or Voice silences it while you
+  edit (exports are not affected). Drag across an empty part of the Layers row to select every slide under
+  the band, then Delete removes them in one undo step. Right-click a slide for a menu.
+- **More shortcuts:** `↑`/`↓` previous or next slide (`Shift` grows the selection), `Shift+Home`/`End`
+  select to the first or last slide, `Ctrl+C`/`X`/`V` copy, cut and paste slides, `Q`/`W` trim the slide to
+  the playhead, `Ctrl+B` splits like `S`, `=`/`-`/`0` zoom the timeline, `N` toggles the beat magnet. Every
+  timeline button's tooltip names its key. Double-click a slider to put it back to its usual value.
 
 ## 2.13.5: fifteen fixes, and faster MP4 exports
 

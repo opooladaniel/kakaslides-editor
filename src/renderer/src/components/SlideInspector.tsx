@@ -413,6 +413,7 @@ export function SlideInspector(): JSX.Element {
           <>
         <Slider
           label="Size"
+          reset={1}
           value={slide.fontSizeScale ?? 1}
           min={0.3}
           max={3}
@@ -799,9 +800,9 @@ export function SlideInspector(): JSX.Element {
                 </label>
               )}
             </div>
-            <Slider label="Opacity" value={slide.bgOpacity ?? 1} min={0} max={1} step={0.05} format={pct} onChange={(v) => patch({ bgOpacity: v })} />
-            <Slider label="Offset X" value={slide.bgOffsetX ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ bgOffsetX: v })} />
-            <Slider label="Offset Y" value={slide.bgOffsetY ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ bgOffsetY: v })} />
+            <Slider label="Opacity" reset={1} value={slide.bgOpacity ?? 1} min={0} max={1} step={0.05} format={pct} onChange={(v) => patch({ bgOpacity: v })} />
+            <Slider label="Offset X" reset={0.5} value={slide.bgOffsetX ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ bgOffsetX: v })} />
+            <Slider label="Offset Y" reset={0.5} value={slide.bgOffsetY ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ bgOffsetY: v })} />
           </>
         )}
         {(slide.bgImageSrc || slide.overlaySrc) && (
@@ -859,9 +860,9 @@ export function SlideInspector(): JSX.Element {
                 onChange={(v) => patch({ overlayBlend: v === 'normal' ? undefined : (v as BlendMode) })}
               />
             </div>
-            <Slider label="Opacity" value={slide.overlayOpacity ?? 1} min={0} max={1} step={0.05} format={pct} onChange={(v) => patch({ overlayOpacity: v })} />
-            <Slider label="Offset X" value={slide.overlayOffsetX ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ overlayOffsetX: v })} />
-            <Slider label="Offset Y" value={slide.overlayOffsetY ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ overlayOffsetY: v })} />
+            <Slider label="Opacity" reset={1} value={slide.overlayOpacity ?? 1} min={0} max={1} step={0.05} format={pct} onChange={(v) => patch({ overlayOpacity: v })} />
+            <Slider label="Offset X" reset={0.5} value={slide.overlayOffsetX ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ overlayOffsetX: v })} />
+            <Slider label="Offset Y" reset={0.5} value={slide.overlayOffsetY ?? 0.5} min={0} max={1} step={0.01} format={pct} onChange={(v) => patch({ overlayOffsetY: v })} />
           </>
         )}
         {!slide.overlaySrc && (

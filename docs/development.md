@@ -51,6 +51,7 @@ The installer is not code-signed, so Windows SmartScreen warns on first run ("Mo
 | `npm run e2e:tempo` | Two songs at 120 and 150 BPM: the steady BPM grid measures each for itself and each keeps its own tempo |
 | `npm run e2e:themes` | The three interface themes: the Theme row changes the colours at once, the choice is remembered, a reload and the next launch come up in it from the first frame, Dark is unchanged, and the preview is the same picture in each |
 | `npm run e2e:effects` | The cultivation and everyday motion graphics and the six fantasy transitions: each draws on the real preview, and a frame is the same picture when the playhead comes back to it |
+| `npm run e2e:qol` | The timeline's small things, with real mouse and key input: the track headers stay level with their lanes and stay put when the timeline scrolls, the speaker beside Music silences it, dragging across empty timeline selects the slides under the band and Delete removes them as one undo step, the right-click menu, and the slide shortcuts |
 | `npm run smoke:packaged` | After `build:win` / `build:linux`: starts the packaged app, exports an MP4 from the Export page, transcribes a recording, and checks the result and the error log |
 | `npm run e2e:hwfallback` | Pretends the graphics card's encoder breaks mid-export and checks the export is redone with the software encoder |
 | `npm run chaos` | Uses the app at random for 10 minutes the way a careless user would, and reports anything that crashes, freezes or gets corrupted (see below) |

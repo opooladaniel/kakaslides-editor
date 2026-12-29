@@ -22,7 +22,6 @@ export const LayerLane = memo(function LayerLane({ ppf, frameFromClientX }: { pp
   const rows = useMemo(() => packLayerRows(layers), [layers])
   const moved = useRef(false)
 
-  if (layers.length === 0) return null
   const rowCount = Math.max(1, ...[...rows.values()].map((r) => r + 1))
 
   /** Slide cuts, markers and the playhead: what clip edges stick to */
@@ -113,8 +112,15 @@ export const LayerLane = memo(function LayerLane({ ppf, frameFromClientX }: { pp
   return (
     <div
       data-testid="layer-lane"
+      data-lane="layers"
+      data-marquee
       style={{ position: 'relative', height: rowCount * ROW_H + 4, background: 'var(--bg-0)', borderBottom: '1px solid var(--bg-1)' }}
     >
+      {layers.length === 0 && (
+        <span data-marquee style={{ position: 'sticky', left: 8, lineHeight: `${ROW_H + 4}px`, fontSize: 11, color: 'var(--text-3)', whiteSpace: 'nowrap', userSelect: 'none' }}>
+          Text, pictures and effects from Add sit on this row. Drag across here to select slides.
+        </span>
+      )}
       {layers.map((layer) => {
         const row = rows.get(layer.id) ?? 0
         const sel = layer.id === selectedLayerId
