@@ -1,0 +1,253 @@
+/*
+ * End-to-end test for the timeline's small things: the track headers at its left edge, selecting
+ * slides by dragging across empty timeline, the right-click menu, and the shortcuts for slides
+ * (arrows, copy and paste, trimming to the playhead, zoom). The mouse and the keys are real input
+ * events sent to the window, not calls into the page.
+ *
+ *   electron scripts/e2e-qol.cjs     (after `npx electron-vite build`)
+ */
+const path = require('path')
+const fs = require('fs')
+const os = require('os')
+const { execFileSync } = require('child_process')
+const { app } = require('electron')
+const { onConsole } = require('./lib/test-env.cjs')
+
+const ROOT = path.join(__dirname, '..')
+const OUT = path.join(os.tmpdir(), 'kakaslides-e2e-qol')
+fs.mkdirSync(OUT, { recursive: true })
+const ffmpeg = require('ffmpeg-static')
+execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'aevalsrc=0.5*sin(2*PI*330*t):d=12:s=48000', path.join(OUT, 'song.wav')])
+process.env.KAKA_LIBRARY_DIR = path.join(os.tmpdir(), 'kakaslides-e2e-no-library')
+require(path.join(ROOT, 'out/main/index.js'))
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+let failed = false
+const check = (ok, msg) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`)
+  if (!ok) failed = true
+}
+app.on('browser-window-created', (_e, win) => {
+  onConsole(win.webContents, (level, message) => {
+    if (level >= 3) console.log('      [renderer error]', message.slice(0, 400))
+  })
+  win.webContents.once('did-finish-load', async () => {
+    const js = (code) => win.webContents.executeJavaScript(`(async () => { ${code} })()`, true)
+    const mu = (f) => 'media://local?path=' + encodeURIComponent(f.replace(/\\/g, '/'))
+    const mouse = (type, x, y, extra = {}) => win.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), ...extra })
+    const key = async (keyCode, modifiers = []) => {
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
+      await sleep(120)
+    }
+    const drag = async (x0, y, x1, modifiers = []) => {
+      mouse('mouseMove', x0, y)
+      mouse('mouseDown', x0, y, { button: 'left', clickCount: 1, modifiers })
+      for (let i = 1; i <= 8; i++) {
+        mouse('mouseMove', x0 + ((x1 - x0) * i) / 8, y, { button: 'left', modifiers: [...modifiers, 'leftButtonDown'] })
+        await sleep(25)
+      }
+    }
+    const drop = async (x, y, modifiers = []) => {
+      mouse('mouseUp', x, y, { button: 'left', clickCount: 1, modifiers })
+      await sleep(150)
+    }
+    /** [left, top, width, height] of the first element that matches */
+    const box = (sel) => js(`const r = document.querySelector(${JSON.stringify(sel)})?.getBoundingClientRect(); return r ? [r.left, r.top, r.width, r.height] : null`)
+    const state = () =>
+      js(`const s = window.__kaka.useEditorStore.getState(); return { ids: s.slides.map((x) => x.id), durs: s.slides.map((x) => x.durationFrames), sel: s.selectedIds, one: s.selectedSlideId, frame: s.currentFrame, past: s.past.length }`)
+    /** Middle of slide number i (0-based) on the timeline */
+    const slideMid = async (i) => {
+      const r = await box(`[data-slide-clip="${i}"]`)
+      return [r[0] + r[2] / 2, r[1] + r[3] / 2]
+    }
+    try {
+      win.setContentSize(1440, 900)
+      await sleep(900)
+      await js(`
+        const { useEditorStore, setMusicFileSec } = window.__kaka
+        const st = useEditorStore.getState()
+        useEditorStore.setState({ fps: 30 })
+        st.setSlides(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => ({ id, preset: id < 'e' ? 'black' : 'white', durationFrames: 30, text: 'Slide ' + id })), { resetHistory: true })
+        st.selectSlide('a')
+        st.setCurrentFrame(0)`)
+      await sleep(500)
+
+      // ---- Track headers ----
+      const heads = async () => js(`return [...document.querySelectorAll('[data-track-header]')].map((h) => { const r = h.getBoundingClientRect(); const l = document.querySelector('[data-lane="' + h.dataset.trackHeader + '"]').getBoundingClientRect(); return [h.dataset.trackHeader, Math.round(r.left), Math.abs(r.top - l.top) < 2.5 && Math.abs(r.height - l.height) < 2.5, r.right <= l.left + 1, h.textContent.trim()] })`)
+      let h = await heads()
+      check(JSON.stringify(h.map((x) => x[0])) === '["layers","slides"]', `a project with slides only shows two track headers: ${h.map((x) => x[4]).join(', ')}`)
+      check(h.every((x) => x[2] && x[3]), 'each header is level with its lane and sits to the left of it')
+      const hint = await js(`return document.querySelector('[data-testid=layer-lane]')?.textContent ?? null`)
+      check(Boolean(hint && /select slides/i.test(hint)), `the empty Layers row says what it is for ("${hint}")`)
+
+      await js(`
+        const { useEditorStore, setMusicFileSec } = window.__kaka
+        const st = useEditorStore.getState()
+        setMusicFileSec(${JSON.stringify(mu(path.join(OUT, 'song.wav')))}, 12)
+        st.setMusicClips([{ id: 'm1', src: ${JSON.stringify(mu(path.join(OUT, 'song.wav')))}, start: 0, offsetSec: 0, duration: 240, volume: 1, fadeIn: 0, fadeOut: 0 }], { resetHistory: true })
+        st.setVoiceSrc(${JSON.stringify(mu(path.join(ROOT, 'tests/fixtures/speech.wav')))})
+        st.setCaptions([{ id: 'c1', start: 0.2, end: 2.4, text: 'The quick brown fox' }], { resetHistory: true })
+        st.selectSlide('a')`)
+      for (let i = 0; i < 60 && (await heads()).length < 5; i++) await sleep(150)
+      h = await heads()
+      check(JSON.stringify(h.map((x) => x[0])) === '["layers","slides","music","voice","captions"]', `with a song, a voiceover and captions there are five: ${h.map((x) => x[4]).join(', ')}`)
+      check(h.every((x) => x[2] && x[3]), 'all five are level with their lanes')
+
+      // They stay put when the timeline is zoomed in and scrolled sideways
+      const leftBefore = h[1][1]
+      await key('=')
+      await key('=')
+      await key('=')
+      const wide = await js(`const el = document.querySelector('[data-testid=track-headers]').nextElementSibling; el.scrollLeft = 400; await new Promise((r) => setTimeout(r, 200)); return [el.scrollLeft, el.scrollWidth, el.clientWidth]`)
+      h = await heads()
+      check(wide[0] > 300 && wide[1] > wide[2] * 2, `"=" three times zooms the timeline in (${wide[1]} px wide in a ${wide[2]} px window, scrolled to ${wide[0]})`)
+      check(h[1][1] === leftBefore && h.every((x) => x[2]), 'the headers do not move when the timeline scrolls sideways')
+      await key('0')
+      const fit = await js(`const el = document.querySelector('[data-testid=track-headers]').nextElementSibling; return [el.scrollWidth, el.clientWidth]`)
+      check(fit[0] <= fit[1] + 2, `"0" fits the whole video again (${fit[0]} px in ${fit[1]} px)`)
+
+      // A click on a name opens its panel
+      await js(`document.querySelector('[data-track-header=music] .track-head').click(); await new Promise((r) => setTimeout(r, 300))`)
+      check(await js(`return document.querySelector('[data-rail=music]').classList.contains('is-on')`), 'clicking "Music" at the left of its lane opens the Music panel')
+      await js(`document.querySelector('[data-rail=music]').click(); await new Promise((r) => setTimeout(r, 300))`)
+
+      // The speaker silences the lane in the preview
+      const musicVolume = async () => {
+        await js(`window.__kaka.useEditorStore.getState().setCurrentFrame(10); window.__kaka.useEditorStore.getState().setIsPlaying(true)`)
+        await sleep(900)
+        const v = await js(`return window.__kaka.musicDebug().map((p) => p.volume)`)
+        await js(`window.__kaka.useEditorStore.getState().setIsPlaying(false)`)
+        await sleep(200)
+        return v
+      }
+      const loud = await musicVolume()
+      await js(`document.querySelector('[data-testid=mute-music]').click(); await new Promise((r) => setTimeout(r, 150))`)
+      const quiet = await musicVolume()
+      const pressed = await js(`return document.querySelector('[data-testid=mute-music]').getAttribute('aria-pressed')`)
+      check(loud.length > 0 && loud[0] > 0.1 && quiet.length > 0 && quiet.every((v) => v === 0) && pressed === 'true', `the speaker beside Music silences it while playing (volume ${loud[0]} before, ${quiet[0]} after)`)
+      await js(`document.querySelector('[data-testid=mute-music]').click(); await new Promise((r) => setTimeout(r, 150))`)
+      const again = await musicVolume()
+      check(again[0] === loud[0], `and a second click brings it back (${again[0]})`)
+      await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide('a'); st.setCurrentFrame(0)`)
+      await sleep(300)
+
+      // ---- Dragging across empty timeline selects the slides under the band ----
+      const lane = await box('[data-testid=layer-lane]')
+      const laneY = lane[1] + lane[3] / 2
+      const [bx] = await slideMid(1)
+      const [dx] = await slideMid(3)
+      await drag(bx, laneY, dx)
+      const bandNow = await js(`const b = document.querySelector('[data-testid=select-band]'); return b ? [Math.round(b.getBoundingClientRect().width), b.textContent.trim()] : null`)
+      check(bandNow && Math.abs(bandNow[0] - (dx - bx)) < 6 && bandNow[1] === '3 slides', `dragging across the empty Layers row draws a band (${bandNow && bandNow[0]} px, "${bandNow && bandNow[1]}")`)
+      await drop(dx, laneY)
+      let s = await state()
+      check(JSON.stringify(s.sel) === '["b","c","d"]', `it selects the slides under it: ${s.sel.join(', ')}`)
+      check((await box('[data-testid=select-band]')) === null, 'the band is gone when the mouse is let go')
+
+      const [gx] = await slideMid(6)
+      const [hx] = await slideMid(7)
+      await drag(gx, laneY, hx, ['shift'])
+      await drop(hx, laneY, ['shift'])
+      s = await state()
+      check(JSON.stringify(s.sel) === '["b","c","d","g","h"]', `Shift and another drag adds to the selection: ${s.sel.join(', ')}`)
+
+      const pastBefore = s.past
+      await key('Delete')
+      s = await state()
+      check(JSON.stringify(s.ids) === '["a","e","f"]' && s.past === pastBefore + 1, `Delete removes all five at once, as one undo step (left: ${s.ids.join(', ')})`)
+      await key('Z', ['control'])
+      s = await state()
+      check(s.ids.length === 8, `one Ctrl+Z brings all of them back (${s.ids.length} slides)`)
+
+      await js(`window.__kaka.useEditorStore.setState({ selectedIds: ['a', 'b', 'c'], selectedSlideId: 'c' })`)
+      mouse('mouseMove', bx, laneY)
+      mouse('mouseDown', bx, laneY, { button: 'left', clickCount: 1 })
+      await drop(bx, laneY)
+      s = await state()
+      check(s.sel.length === 0 && s.ids.length === 8, 'a plain click on empty timeline lets go of a selection of several slides')
+
+      // ---- Shortcuts ----
+      await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide('b'); st.setCurrentFrame(30)`)
+      await key('Down')
+      s = await state()
+      check(s.one === 'c' && s.frame === 60, `↓ goes to the next slide (${s.one}, frame ${s.frame})`)
+      await key('Up')
+      s = await state()
+      check(s.one === 'b' && s.frame === 30, `↑ goes to the one before (${s.one}, frame ${s.frame})`)
+      await key('Down', ['shift'])
+      await key('Down', ['shift'])
+      s = await state()
+      check(JSON.stringify(s.sel) === '["b","c","d"]', `Shift+↓ twice grows the selection to three: ${s.sel.join(', ')}`)
+      await key('Up', ['shift'])
+      s = await state()
+      check(JSON.stringify(s.sel) === '["b","c"]', `Shift+↑ shrinks it again: ${s.sel.join(', ')}`)
+
+      await key('C', ['control'])
+      await js(`window.__kaka.useEditorStore.getState().selectSlide('h')`)
+      await key('V', ['control'])
+      s = await state()
+      const texts = await js(`return window.__kaka.useEditorStore.getState().slides.map((x) => x.text)`)
+      check(s.ids.length === 10 && texts[8] === 'Slide b' && texts[9] === 'Slide c' && new Set(s.ids).size === 10 && s.sel.length === 2, `Ctrl+C then Ctrl+V puts copies in after the selected slide, with ids of their own (${texts.slice(7).join(' | ')})`)
+      await key('X', ['control'])
+      s = await state()
+      check(s.ids.length === 8, `Ctrl+X takes the selected slides out again (${s.ids.length} slides)`)
+      await js(`window.__kaka.useEditorStore.getState().selectSlide('a')`)
+      await key('End', ['shift'])
+      s = await state()
+      check(s.sel.length === 8, `Shift+End selects from here to the last slide (${s.sel.length})`)
+
+      await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide('c'); st.setCurrentFrame(70)`)
+      await key('Q')
+      s = await state()
+      check(s.durs[2] === 20 && s.frame === 60, `Q cuts off the part of the slide before the playhead (slide c is ${s.durs[2]} frames, playhead at ${s.frame})`)
+      await js(`window.__kaka.useEditorStore.getState().setCurrentFrame(72)`)
+      await key('W')
+      s = await state()
+      check(s.durs[2] === 12, `W cuts off the part after it (slide c is ${s.durs[2]} frames)`)
+      await js(`window.__kaka.useEditorStore.getState().setCurrentFrame(15)`)
+      await key('B', ['control'])
+      s = await state()
+      check(s.ids.length === 9 && s.durs[0] === 15 && s.durs[1] === 15, `Ctrl+B splits the slide at the playhead, like S (${s.durs[0]} + ${s.durs[1]} frames)`)
+
+      // ---- Right-click menu ----
+      const [rx, ry] = await slideMid(4)
+      const target = (await state()).ids[4]
+      mouse('mouseMove', rx, ry)
+      mouse('mouseDown', rx, ry, { button: 'right', clickCount: 1 })
+      mouse('mouseUp', rx, ry, { button: 'right', clickCount: 1 })
+      await sleep(300)
+      const items = await js(`return [...document.querySelectorAll('[data-testid=context-menu] [role=menuitem]')].map((b) => b.textContent)`)
+      s = await state()
+      check(items.length >= 8 && items.some((t) => /^Duplicate/.test(t)) && s.one === target, `right-clicking a slide selects it and opens a menu (${items.length} entries)`)
+      const count = s.ids.length
+      await js(`document.querySelector('[data-testid=menu-duplicate]').click(); await new Promise((r) => setTimeout(r, 200))`)
+      s = await state()
+      check(s.ids.length === count + 1 && (await box('[data-testid=context-menu]')) === null, 'picking Duplicate copies the slide and closes the menu')
+      mouse('mouseMove', rx, ry)
+      mouse('mouseDown', rx, ry, { button: 'right', clickCount: 1 })
+      mouse('mouseUp', rx, ry, { button: 'right', clickCount: 1 })
+      await sleep(250)
+      await key('Escape')
+      check((await box('[data-testid=context-menu]')) === null, 'Escape closes the menu')
+
+      // ---- A slider goes back to its usual value on a double-click ----
+      const back = await js(`
+        const st = window.__kaka.useEditorStore.getState()
+        const id = st.slides[0].id
+        st.selectSlide(id)
+        st.updateSlide(id, { fontSizeScale: 2 })
+        await new Promise((r) => setTimeout(r, 300))
+        const el = document.querySelector('input[type=range][aria-label="Size"]')
+        if (!el) return 'no Size slider'
+        el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+        await new Promise((r) => setTimeout(r, 200))
+        return window.__kaka.useEditorStore.getState().slides[0].fontSizeScale`)
+      check(back === 1, `double-clicking the text Size slider puts it back to 1.00× (${back})`)
+    } catch (err) {
+      check(false, `crashed: ${err && err.stack ? err.stack : err}`)
+    }
+    console.log(failed ? '\nQOL E2E FAILED' : '\nQOL E2E PASSED')
+    app.exit(failed ? 1 : 0)
+  })
+})

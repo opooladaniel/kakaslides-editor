@@ -1887,7 +1887,7 @@ export function App(): JSX.Element {
 
       <Splitter axis="y" size="timelineH" sign={-1} label="Timeline height" max={winSize.h - 300} />
       <footer style={{ ...styles.timelineWrap, height: Math.min(timelineH, Math.max(150, winSize.h - 300)) }}>
-        <Timeline />
+        <Timeline onOpenPanel={openRail} />
       </footer>
       {menu === 'export' && !exportLocked && (
         <ExportPage

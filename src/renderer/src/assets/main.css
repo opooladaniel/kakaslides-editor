@@ -469,3 +469,28 @@ button {
   outline-offset: -2px;
   z-index: 2;
 }
+
+/* ---------- timeline: the name at the left of a lane ---------- */
+.track-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.track-head:disabled {
+  cursor: default;
+}
+.track-head:not(:disabled):hover {
+  background: var(--bg-3);
+  color: var(--text);
+}

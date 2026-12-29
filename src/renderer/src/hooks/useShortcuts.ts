@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useEditorStore, getSlideStartFrame } from '../store/useEditorStore'
+import { copySelectedSlides, cutSelectedSlides, pasteSlides, selectToEdge, stepSlide, trimSlideAtPlayhead } from '../utils/slideActions'
 
 interface ShortcutHandlers {
   onSave: () => void
@@ -16,7 +17,7 @@ interface ShortcutHandlers {
 // buttons are NOT here, so after clicking one, Space/arrows still drive the editor.
 const TEXT_INPUT_TYPES = new Set(['text', 'number', 'search', 'email', 'url', 'tel', 'password'])
 
-function isTypingTarget(target: EventTarget | null, code: string): boolean {
+export function isTypingTarget(target: EventTarget | null, code: string): boolean {
   if (!(target instanceof HTMLElement)) return false
   if (target instanceof HTMLTextAreaElement || target.isContentEditable) return true
   if (target instanceof HTMLSelectElement) return code !== 'Space'
@@ -107,6 +108,21 @@ export function useShortcuts({ onSave, onSaveAs, onOpen, onNew, onExport, onFull
         if (s.slides.length > 1) useEditorStore.setState({ selectedIds: s.slides.map((x) => x.id), selectedLayerId: null, selectedMusicId: null })
         return
       }
+      // Copy, cut and paste work on slides, unless a layer or a music clip is what is selected, or
+      // some text on the page is highlighted (then Ctrl+C copies that text, as everywhere)
+      if (mod && (letter === 'c' || letter === 'x' || letter === 'v') && !e.shiftKey && !e.altKey) {
+        if (s.selectedLayerId || s.selectedMusicId || (letter !== 'v' && window.getSelection()?.toString())) return
+        e.preventDefault()
+        if (letter === 'c') copySelectedSlides()
+        else if (letter === 'x') cutSelectedSlides()
+        else pasteSlides()
+        return
+      }
+      if (mod && letter === 'b' && !e.shiftKey && !e.altKey) {
+        e.preventDefault()
+        if (!(s.selectedMusicId && s.splitMusicClipAtPlayhead(s.selectedMusicId))) s.splitSlideAtPlayhead()
+        return
+      }
       if (mod || e.altKey) return
 
       switch (letter ? `Key${letter.toUpperCase()}` : e.code) {
@@ -174,15 +190,28 @@ export function useShortcuts({ onSave, onSaveAs, onOpen, onNew, onExport, onFull
           e.preventDefault()
           s.stepFrame(e.shiftKey ? -10 : -1)
           break
+        case 'ArrowUp':
+        case 'ArrowDown':
+          e.preventDefault()
+          s.setIsPlaying(false)
+          stepSlide(e.code === 'ArrowDown' ? 1 : -1, e.shiftKey)
+          break
         case 'Home':
           e.preventDefault()
           s.setIsPlaying(false)
-          s.setCurrentFrame(0)
+          if (e.shiftKey) selectToEdge('start')
+          else s.setCurrentFrame(0)
           break
         case 'End':
           e.preventDefault()
           s.setIsPlaying(false)
-          s.setCurrentFrame(Number.MAX_SAFE_INTEGER)
+          if (e.shiftKey) selectToEdge('end')
+          else s.setCurrentFrame(Number.MAX_SAFE_INTEGER)
+          break
+        case 'KeyQ':
+        case 'KeyW':
+          e.preventDefault()
+          trimSlideAtPlayhead(letter === 'q' ? 'before' : 'after')
           break
         case 'PageUp':
         case 'PageDown': {

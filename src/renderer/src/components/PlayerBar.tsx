@@ -72,7 +72,7 @@ export function PlayerBar({ onFullscreen }: { onFullscreen: () => void }): JSX.E
         </span>
       </div>
       <div style={styles.center}>
-        <button className="icon-btn" onClick={() => jumpSlide(-1)} title="Previous slide (Home / ↑)" aria-label="Previous slide">
+        <button className="icon-btn" onClick={() => jumpSlide(-1)} title="Previous slide (↑ or Page Up)" aria-label="Previous slide">
           <Icon name="skip-back" size={15} />
         </button>
         <button className="icon-btn" onClick={() => st().stepFrame(-1)} title="Back one frame (←)" aria-label="Back one frame">
@@ -91,7 +91,7 @@ export function PlayerBar({ onFullscreen }: { onFullscreen: () => void }): JSX.E
         <button className="icon-btn" onClick={() => st().stepFrame(1)} title="Forward one frame (→)" aria-label="Forward one frame">
           <Icon name="chevron-right" size={17} />
         </button>
-        <button className="icon-btn" onClick={() => jumpSlide(1)} title="Next slide (↓)" aria-label="Next slide">
+        <button className="icon-btn" onClick={() => jumpSlide(1)} title="Next slide (↓ or Page Down)" aria-label="Next slide">
           <Icon name="skip-forward" size={15} />
         </button>
       </div>

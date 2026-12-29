@@ -130,7 +130,7 @@ export function MusicLane({ clips, waveforms, beats, ppf, fps, frameFromClientX 
   }
 
   return (
-    <div data-testid="music-lane" style={{ position: 'relative', height: rowCount * ROW_H + 2, background: 'var(--bg-0)', borderTop: '1px solid var(--bg-1)' }}>
+    <div data-testid="music-lane" data-lane="music" style={{ position: 'relative', height: rowCount * ROW_H + 2, background: 'var(--bg-0)', borderTop: '1px solid var(--bg-1)' }}>
       {clips.map((clip) => {
         const row = rows.get(clip.id) ?? 0
         const sel = clip.id === selectedMusicId

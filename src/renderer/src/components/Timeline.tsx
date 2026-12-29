@@ -12,6 +12,11 @@ import { VoiceLane } from './VoiceLane'
 import { LayerLane } from './LayerLane'
 import { VoiceAnalysis, analyzeVoice } from '../utils/speech'
 import { SlideStrip } from './SlideStrip'
+import { ContextMenu, MenuEntry } from './ContextMenu'
+import { IconName } from './Icon'
+import { MutableLane, usePreviewMute } from '../store/usePreviewMute'
+import { isTypingTarget } from '../hooks/useShortcuts'
+import { copySelectedSlides, cutSelectedSlides, heldSlideCount, pasteSlides, selectSlides, selectedSlides, trimSlideAtPlayhead } from '../utils/slideActions'
 
 const RULER_H = 22
 const TRACK_H = 56
@@ -19,6 +24,19 @@ const TRACK_H = 56
 const TRACK_MAX = 220
 const SNAP_FRAMES = 3
 const RULER_STEPS_SEC = [0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 600]
+/** Width of the column of track headers at the left of the timeline */
+const HEADER_W = 92
+
+/** The panels a track header can open */
+export type LanePanel = 'add' | 'music' | 'voice' | 'captions'
+/** What each lane is called at its left edge, and what a click on its name opens */
+const LANES: Record<string, { label: string; icon: IconName; panel?: LanePanel; mute?: MutableLane; hint: string }> = {
+  layers: { label: 'Layers', icon: 'layers', panel: 'add', hint: 'Text, pictures and effects over the slides. Click to open Add.' },
+  slides: { label: 'Slides', icon: 'film', hint: 'The slides, in order. Drag one to move it, drag its right edge to trim it.' },
+  music: { label: 'Music', icon: 'music', panel: 'music', mute: 'music', hint: 'Songs. Click to open the Music panel.' },
+  voice: { label: 'Voice', icon: 'mic', panel: 'voice', mute: 'voice', hint: 'The voiceover. Click to open the Voice panel.' },
+  captions: { label: 'Captions', icon: 'captions', panel: 'captions', hint: 'Captions. Click to open the Captions panel.' }
+}
 
 function formatTime(sec: number): string {
   if (sec < 60) {
@@ -29,7 +47,7 @@ function formatTime(sec: number): string {
   return `${m}:${String(Math.floor(sec - m * 60)).padStart(2, '0')}`
 }
 
-export function Timeline(): JSX.Element {
+export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => void } = {}): JSX.Element {
   const scrollRef = useRef<HTMLDivElement>(null)
   // The slide strip takes the room the panel has spare; thumbnails are drawn at its real height
   const stripRef = useRef<HTMLDivElement>(null)
@@ -354,6 +372,119 @@ export function Timeline(): JSX.Element {
 
   const playheadX = currentFrame * ppf
 
+  /* ----- track headers: one per lane at the left edge, kept level with the lanes ----- */
+  const [laneBoxes, setLaneBoxes] = useState<{ id: string; top: number; height: number }[]>([])
+  const [scrollTop, setScrollTop] = useState(0)
+  const muted = usePreviewMute()
+  const hasMusicLane = shownClips.length > 0
+  const hasVoiceLane = Boolean(voice)
+  const hasCaptionLane = captions.length > 0
+  useLayoutEffect(() => {
+    const inner = innerRef.current
+    if (!inner) return
+    const measure = (): void => {
+      const next: { id: string; top: number; height: number }[] = []
+      for (const el of inner.querySelectorAll<HTMLElement>('[data-lane]')) {
+        let top = 0
+        for (let n: HTMLElement | null = el; n && n !== inner; n = n.offsetParent as HTMLElement | null) top += n.offsetTop
+        if (el.offsetHeight > 0) next.push({ id: el.dataset.lane ?? '', top, height: el.offsetHeight })
+      }
+      setLaneBoxes((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(inner)
+    for (const el of inner.querySelectorAll('[data-lane]')) ro.observe(el)
+    return () => ro.disconnect()
+  }, [hasMusicLane, hasVoiceLane, hasCaptionLane])
+
+  /* ----- dragging across empty timeline selects the slides under the band ----- */
+  const [band, setBand] = useState<{ left: number; width: number; count: number } | null>(null)
+  const marquee = useRef<{ x0: number; keep: string[]; moved: boolean } | null>(null)
+  const onMarqueeDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).dataset.marquee === undefined) return
+    const s = useEditorStore.getState()
+    const more = e.shiftKey || e.ctrlKey || e.metaKey
+    marquee.current = {
+      x0: e.clientX - e.currentTarget.getBoundingClientRect().left,
+      keep: more ? (s.selectedIds.length ? s.selectedIds : s.selectedSlideId ? [s.selectedSlideId] : []) : [],
+      moved: false
+    }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* a pointer made by a test has nothing to capture */
+    }
+  }
+  const onMarqueeMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const m = marquee.current
+    if (!m) return
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left
+    if (!m.moved && Math.abs(x - m.x0) < 4) return
+    m.moved = true
+    const left = Math.max(0, Math.min(m.x0, x))
+    const right = Math.max(m.x0, x)
+    const hit = slides.filter((s, i) => slideStarts[i] * ppf < right && (slideStarts[i] + Math.max(1, s.durationFrames)) * ppf > left).map((s) => s.id)
+    selectSlides([...m.keep, ...hit])
+    setBand({ left, width: right - left, count: hit.length })
+  }
+  const onMarqueeUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const m = marquee.current
+    if (!m) return
+    marquee.current = null
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId)
+    // A plain click on empty timeline lets go of a selection of several slides
+    if (!m.moved && !m.keep.length) selectSlides([])
+    setBand(null)
+  }
+
+  /* ----- right-click on a slide ----- */
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const onSlideMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-slide-clip]')
+    const slide = el ? slides[Number(el.dataset.slideClip)] : undefined
+    if (!slide) return
+    e.preventDefault()
+    const s = useEditorStore.getState()
+    // Right-clicking outside the selection moves the selection there, as in a file manager
+    if (!(s.selectedIds.length ? s.selectedIds.includes(slide.id) : s.selectedSlideId === slide.id)) s.selectSlide(slide.id)
+    setMenu({ x: e.clientX, y: e.clientY })
+  }
+  const menuItems = (): MenuEntry[] => {
+    const s = useEditorStore.getState()
+    const n = selectedSlides().length
+    const many = n > 1 ? ` ${n} slides` : ''
+    return [
+      { label: 'Split at the playhead', keys: 'S', disabled: n !== 1, testId: 'menu-split', onPick: () => s.splitSlideAtPlayhead() },
+      { label: 'Trim the start to the playhead', keys: 'Q', disabled: n !== 1, onPick: () => void trimSlideAtPlayhead('before') },
+      { label: 'Trim the end to the playhead', keys: 'W', disabled: n !== 1, onPick: () => void trimSlideAtPlayhead('after') },
+      'line',
+      { label: `Copy${many}`, keys: 'Ctrl+C', testId: 'menu-copy', onPick: () => void copySelectedSlides() },
+      { label: `Cut${many}`, keys: 'Ctrl+X', disabled: n >= s.slides.length, testId: 'menu-cut', onPick: () => void cutSelectedSlides() },
+      { label: heldSlideCount() > 1 ? `Paste ${heldSlideCount()} slides after` : 'Paste after', keys: 'Ctrl+V', disabled: heldSlideCount() === 0, testId: 'menu-paste', onPick: () => void pasteSlides() },
+      { label: 'Duplicate', keys: 'Ctrl+D', disabled: n !== 1, testId: 'menu-duplicate', onPick: () => s.duplicateSlide() },
+      'line',
+      { label: 'Select every slide', keys: 'Ctrl+A', onPick: () => selectSlides(s.slides.map((x) => x.id)) },
+      { label: `Delete${many}`, keys: 'Delete', danger: true, disabled: n >= s.slides.length, testId: 'menu-delete', onPick: () => s.deleteSlides(selectedSlides().map((x) => x.id)) }
+    ]
+  }
+
+  /* ----- keys for the timeline's own view: zoom and the beat magnet ----- */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target, e.code)) return
+      if (e.key === '=' || e.key === '+') setZoom((z) => Math.min(40, z * 1.5))
+      else if (e.key === '-' || e.key === '_') setZoom((z) => Math.max(1, z / 1.5))
+      else if (e.key === '0') setZoom(1)
+      else if (e.key === 'n' || e.key === 'N') setSnapEnabled((v) => !v)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   // The lanes are redrawn only when what they show changes, not each time the playhead moves, so
   // the functions they are given stay the same from one render to the next
   const trimRef = useRef(onHandleDown)
@@ -379,7 +510,7 @@ export function Timeline(): JSX.Element {
         <button
           onClick={() => selectedSlideId && useEditorStore.getState().deleteSlide(selectedSlideId)}
           className="icon-btn"
-          title="Delete the selected slide (Delete)"
+          title="Delete the selected slides (Delete)"
           aria-label="Delete"
           disabled={!selectedSlideId || slides.length <= 1}
         >
@@ -421,7 +552,7 @@ export function Timeline(): JSX.Element {
             <button
               onClick={() => setSnapEnabled(!snapEnabled)}
               className={`icon-btn${snapEnabled ? ' is-on' : ''}`}
-              title={snapEnabled ? 'Snap trims to the beats: on' : 'Snap trims to the beats: off'}
+              title={snapEnabled ? 'Snap trims to the beats: on (N)' : 'Snap trims to the beats: off (N)'}
               aria-label="Snap to beats"
               aria-pressed={snapEnabled}
             >
@@ -554,7 +685,7 @@ export function Timeline(): JSX.Element {
             Frame {currentFrame + 1} of {totalFrames}
           </span>
         </span>
-        <button className="icon-btn" onClick={() => setZoom((z) => Math.max(1, z / 1.5))} title="Zoom out" aria-label="Zoom out">
+        <button className="icon-btn" onClick={() => setZoom((z) => Math.max(1, z / 1.5))} title="Zoom out (-)" aria-label="Zoom out">
           <Icon name="zoom-out" size={15} />
         </button>
         <input
@@ -565,9 +696,10 @@ export function Timeline(): JSX.Element {
           onChange={(e) => setZoom(Math.pow(40, Number(e.target.value) / 100))}
           style={{ width: 96 }}
           aria-label="Timeline zoom"
-          title="Zoom"
+          title="Zoom. Press 0 to fit the whole video."
+          onDoubleClick={() => setZoom(1)}
         />
-        <button className="icon-btn" onClick={() => setZoom((z) => Math.min(40, z * 1.5))} title="Zoom in" aria-label="Zoom in">
+        <button className="icon-btn" onClick={() => setZoom((z) => Math.min(40, z * 1.5))} title="Zoom in (=)" aria-label="Zoom in">
           <Icon name="zoom-in" size={15} />
         </button>
       </div>
@@ -675,19 +807,71 @@ export function Timeline(): JSX.Element {
         )
       })()}
 
+      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      {/* Track headers: what each lane is, with a speaker to silence it while you edit */}
+      <div data-testid="track-headers" style={{ width: HEADER_W, flex: 'none', position: 'relative', overflow: 'hidden', background: 'var(--bg-1)', borderRadius: '4px 0 0 4px' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 1 - scrollTop }}>
+          {laneBoxes.map((b) => {
+            const lane = LANES[b.id]
+            if (!lane) return null
+            const off = lane.mute ? muted[lane.mute] : false
+            return (
+              <div
+                key={b.id}
+                data-track-header={b.id}
+                style={{ position: 'absolute', left: 0, right: 0, top: b.top, height: b.height, display: 'flex', alignItems: 'center', gap: 2, padding: '0 4px 0 6px', boxSizing: 'border-box', borderBottom: '1px solid var(--bg-0)' }}
+              >
+                <button
+                  className="track-head"
+                  onClick={lane.panel && onOpenPanel ? () => onOpenPanel(lane.panel as LanePanel) : undefined}
+                  disabled={!lane.panel || !onOpenPanel}
+                  title={lane.hint}
+                  style={{ color: off ? 'var(--text-3)' : undefined }}
+                >
+                  <Icon name={lane.icon} size={13} />
+                  {b.height >= 14 && <span>{lane.label}</span>}
+                </button>
+                {lane.mute && b.height >= 20 && (
+                  <button
+                    className={`icon-btn${off ? ' is-on' : ''}`}
+                    style={{ width: 20, height: 20, marginLeft: 'auto' }}
+                    onClick={() => muted.toggle(lane.mute as MutableLane)}
+                    aria-pressed={off}
+                    aria-label={off ? `Unmute the ${lane.label.toLowerCase()}` : `Mute the ${lane.label.toLowerCase()}`}
+                    title={`${off ? 'Silenced while you edit. Click to hear it again.' : `Silence the ${lane.label.toLowerCase()} while you edit.`} Exports are not affected: Export → Sound in the file decides what a video contains.`}
+                    data-testid={`mute-${lane.mute}`}
+                  >
+                    <Icon name={off ? 'volume-off' : 'volume'} size={13} />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
       <div
         ref={scrollRef}
+        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         style={{
           overflowX: zoom > 1.01 ? 'auto' : 'hidden',
           overflowY: 'auto',
           flex: 1,
+          minWidth: 0,
           minHeight: 0,
           background: 'var(--bg-0)',
-          borderRadius: 4,
+          borderRadius: '0 4px 4px 0',
           border: '1px solid var(--line)'
         }}
       >
-        <div ref={innerRef} style={{ position: 'relative', width: trackW, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div
+          ref={innerRef}
+          data-marquee
+          onPointerDown={onMarqueeDown}
+          onPointerMove={onMarqueeMove}
+          onPointerUp={onMarqueeUp}
+          onPointerCancel={onMarqueeUp}
+          style={{ position: 'relative', width: trackW, minHeight: '100%', display: 'flex', flexDirection: 'column' }}
+        >
           {/* Ruler: click/drag to scrub */}
           <div
             onPointerDown={onScrubDown}
@@ -795,6 +979,9 @@ export function Timeline(): JSX.Element {
           {/* Slide strip */}
           <div
             ref={stripRef}
+            data-lane="slides"
+            data-marquee
+            onContextMenu={onSlideMenu}
             role="listbox"
             aria-label="Slides, in order. Page Up and Page Down move between them; Alt+Left and Alt+Right move the selected slide; Alt+Shift+Left and Right make it shorter or longer."
             aria-multiselectable="true"
@@ -847,6 +1034,20 @@ export function Timeline(): JSX.Element {
             />
           ))}
 
+          {/* The band a drag across empty timeline draws: every slide under it is selected */}
+          {band && (
+            <div
+              data-testid="select-band"
+              style={{ position: 'absolute', top: RULER_H, bottom: 0, left: band.left, width: band.width, background: 'rgba(var(--tint), 0.1)', boxShadow: 'inset 1px 0 0 var(--accent), inset -1px 0 0 var(--accent)', pointerEvents: 'none', zIndex: 4 }}
+            >
+              {band.width > 56 && (
+                <span style={{ position: 'absolute', left: 4, top: 4, padding: '1px 6px', borderRadius: 3, background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 10, whiteSpace: 'nowrap' }}>
+                  {band.count} slide{band.count === 1 ? '' : 's'}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Playhead */}
           <div
             style={{
@@ -869,6 +1070,8 @@ export function Timeline(): JSX.Element {
           </div>
         </div>
       </div>
+      </div>
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems()} onClose={closeMenu} />}
     </div>
   )
 }
