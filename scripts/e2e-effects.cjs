@@ -66,14 +66,15 @@ app.on('browser-window-created', (_e, win) => {
         check(first !== empty && later !== first && again === first, `${fx}: draws, moves, and frame 40 is the same picture when the playhead comes back`)
       }
       const added = await js(`const row = () => document.querySelector('[data-testid=add-motion-menu]')
-        for (let i = 0; i < 40; i++) {
-          if (/Formation array/.test(document.body.textContent)) break
-          if (!row()) document.querySelector('[data-rail=add]').click()
-          else if (!row().classList.contains('is-on')) row().click()
-          await new Promise((r) => setTimeout(r, 250))
+        const list = () => document.querySelector('[data-testid=motion-presets]')
+        for (let i = 0; i < 40 && !list(); i++) {
+          if (row().offsetParent === null) document.querySelector('[data-rail=add]').click() // the Add panel is closed
+          else row().click()
+          await new Promise((r) => setTimeout(r, 400))
         }
-        return document.body.textContent`)
+        return list() ? list().textContent : ''`)
       check(/Cultivation/.test(added) && /Everyday/.test(added) && /Formation array/.test(added) && /Sky lanterns/.test(added), 'the Add drawer lists the Cultivation and Everyday groups')
+      await js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await new Promise((r) => setTimeout(r, 200))`)
 
       await js(`const st = window.__kaka.useEditorStore.getState(); window.__kaka.useEditorStore.setState({ layers: [] })
         st.setSlides([{ id: 'a', preset: 'white', durationFrames: 30, text: 'BEFORE' }, { id: 'b', preset: 'red', durationFrames: 60, text: 'AFTER' }], { resetHistory: true })`)
