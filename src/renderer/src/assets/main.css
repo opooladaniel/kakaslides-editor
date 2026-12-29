@@ -494,3 +494,61 @@ button {
   background: var(--bg-3);
   color: var(--text);
 }
+
+/* Tiles: a set of choices all in view, one chosen (the inspector's Motion & sound tab) */
+.tiles {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--bg-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.tile:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+.tile.is-on {
+  background: var(--bg-4);
+  border-color: var(--line-2);
+  color: var(--text);
+}
+.tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 3px;
+}
+.tile:has(> svg) {
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 5px 7px;
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--text-3);
+}
+.btn-quiet:hover {
+  background: var(--bg-3);
+  color: var(--text);
+}
+

@@ -263,7 +263,7 @@ app.on('browser-window-created', (_e, win) => {
       // inspector: label, volume and timing controls
       await js(`(() => { const st = ${S}; st.setSlides([{ id: 'p', preset: 'black', durationFrames: 30, text: 'p', sfx: 'custom', sfxSrc: ${JSON.stringify(mu(tone))} }], { resetHistory: true }); st.selectSlide('p'); document.querySelector('[data-tab=motion]')?.click(); return true })()`)
       await sleep(250)
-      const insp = await js(`[document.querySelector('[data-testid=sfx-file]')?.textContent, [...document.querySelectorAll('input[type=range]')].map((r) => r.getAttribute('aria-label')).filter((l) => l === 'Volume' || l === 'Timing').length, [...document.querySelector('[data-testid=sfx-select]').options].map((o) => o.textContent).join('|')]`)
+      const insp = await js(`[document.querySelector('[data-testid=sfx-file]')?.textContent, [...document.querySelectorAll('input[type=range]')].map((r) => r.getAttribute('aria-label')).filter((l) => l === 'Volume' || l === 'Timing').length, document.querySelector('[data-testid=sfx-tiles]').textContent]`)
       check(insp[0] === 'my sound.wav' && insp[1] === 2, `Sound section shows the file name and volume/timing (${insp[0]}, ${insp[1]} sliders)`)
       check(/Camera shutter/.test(insp[2]) && /Slide change/.test(insp[2]) && /Typewriter bell/.test(insp[2]) && /Your own sound/.test(insp[2]), 'sound menu has readable names')
 

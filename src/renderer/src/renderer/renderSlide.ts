@@ -1660,6 +1660,16 @@ function scratchPair(
   return [pair[0].getContext('2d')!, pair[1].getContext('2d')!]
 }
 
+/** One frame of a transition between two pictures, for anything outside this file that wants to show one (a thumbnail) */
+export function drawTransition(ctx: CanvasRenderingContext2D, type: string, p: number, prev: CanvasImageSource, cur: CanvasImageSource, seed: number, frame: number): void {
+  if (type === 'cut' || p >= 1) {
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    ctx.drawImage(p >= 1 ? cur : prev, 0, 0)
+    return
+  }
+  composite(ctx, type as NonNullable<Slide['transition']>, Math.max(0, p), prev, cur, seed, frame)
+}
+
 function composite(
   ctx: CanvasRenderingContext2D,
   type: NonNullable<Slide['transition']>,

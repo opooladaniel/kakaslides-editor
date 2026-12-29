@@ -56,6 +56,7 @@ import {
   isVideoSrc
 } from '../types/slide'
 import { loadBuiltInSfx, loadCustomSfx, playSlideSfx } from '../utils/sfxEngine'
+import { ChoiceTiles, TransitionThumb } from './ChoiceTiles'
 import { basename, mediaUrlToPath } from '../utils/mediaUrl'
 
 const PRESETS: SlidePreset[] = ['black', 'red', 'white', 'scene']
@@ -117,6 +118,17 @@ const LABELS: Record<string, string> = {
   large: 'Large'
 }
 const label = (v: string) => LABELS[v] ?? v
+/** A sound's name as a tile shows it: without the note in brackets */
+const sfxName = (v: string): string => (SFX_LABELS[v as SfxType] ?? v).replace(/ \(.*|…/g, '')
+
+/** Puts a group back to nothing chosen; shown in its header only while something is */
+function ResetButton({ what, onClick }: { what: string; onClick: () => void }): JSX.Element {
+  return (
+    <button type="button" className="btn btn-sm btn-quiet" title={`Reset ${what}`} onClick={onClick}>
+      Reset
+    </button>
+  )
+}
 
 const LAYOUT_LABELS: Record<SlideLayout, string> = {
   single: 'One block of text',
@@ -873,62 +885,30 @@ export function SlideInspector(): JSX.Element {
         )}
         {tab === 'motion' && (
           <>
-      {/* ---------------- Motion ---------------- */}
-      <Section
-        title="Motion"
-        aside={[anim !== 'none' && anim, slide.camera, slide.bgMotion && `bg ${slide.bgMotion}`].filter(Boolean).join(', ') || 'none'}
-      >
-        <div style={styles.grid2}>
-          <Select
-            label="Animation"
-            value={anim}
-            options={TEXT_ANIMATIONS}
-            onChange={(v) =>
-              patch({ animation: v === 'none' ? undefined : (v as TextAnimation), animationFrames: undefined })
-            }
-          />
-          <FrameField
-            label="Length"
-            disabled={anim === 'none'}
-            value={animFrames}
-            max={slide.durationFrames}
-            fps={fps}
-            onChange={(n) => patch({ animationFrames: n })}
-          />
-        </div>
-        <div style={styles.grid2}>
-          <Select
-            label="Camera"
-            value={slide.camera ?? 'none'}
-            options={CAMERA_MOVES}
-            onChange={(v) => patch({ camera: v === 'none' ? undefined : (v as CameraMove) })}
-          />
-          <Select
-            label="Bg motion"
-            value={slide.bgMotion ?? 'none'}
-            options={BG_MOTIONS}
-            onChange={(v) => patch({ bgMotion: v === 'none' ? undefined : (v as BgMotion) })}
-          />
-        </div>
-      </Section>
       {/* ---------------- Transition ---------------- */}
-      <Section title="Transition in" aside={tr === 'cut' ? 'cut' : `${tr}, ${trFrames}f`}>
-        <div style={styles.grid2}>
-          <Select
-            label="Type"
-            value={tr}
-            options={TRANSITIONS}
-            onChange={(v) => patch({ transition: v === 'cut' ? undefined : (v as TransitionType) })}
-          />
-          <FrameField
-            label="Length"
-            disabled={tr === 'cut'}
-            value={trFrames}
-            max={slide.durationFrames}
-            fps={fps}
-            onChange={(n) => patch({ transitionFrames: n })}
-          />
-        </div>
+      <Section
+        title="Transition in"
+        aside={tr === 'cut' ? 'cut' : `${label(tr)}, ${trFrames}f`}
+        right={tr !== 'cut' ? <ResetButton what="the transition" onClick={() => patch({ transition: undefined, transitionFrames: undefined })} /> : undefined}
+      >
+        <ChoiceTiles
+          label="Transition"
+          testId="transition-tiles"
+          value={tr}
+          options={TRANSITIONS}
+          nameOf={label}
+          columns={3}
+          picture={(o, pointed) => <TransitionThumb type={o} playing={pointed} />}
+          onChoose={(v) => patch({ transition: v === 'cut' ? undefined : v })}
+        />
+        <FrameField
+          label="Length"
+          disabled={tr === 'cut'}
+          value={trFrames}
+          max={slide.durationFrames}
+          fps={fps}
+          onChange={(n) => patch({ transitionFrames: n })}
+        />
         {slideIndex === 0 && tr !== 'cut' && (
           <span className="hint">The first slide has nothing to transition from.</span>
         )}
@@ -945,43 +925,87 @@ export function SlideInspector(): JSX.Element {
           Use on all slides
         </button>
       </Section>
+      {/* ---------------- Text animation ---------------- */}
+      <Section
+        title="Text animation"
+        aside={anim === 'none' ? 'none' : `${label(anim)}, ${animFrames}f`}
+        right={anim !== 'none' ? <ResetButton what="the text animation" onClick={() => patch({ animation: undefined, animationFrames: undefined })} /> : undefined}
+      >
+        <ChoiceTiles
+          label="Text animation"
+          testId="animation-tiles"
+          value={anim}
+          options={TEXT_ANIMATIONS}
+          nameOf={label}
+          columns={3}
+          onChoose={(v) => patch({ animation: v === 'none' ? undefined : v, animationFrames: undefined })}
+        />
+        <FrameField
+          label="Length"
+          disabled={anim === 'none'}
+          value={animFrames}
+          max={slide.durationFrames}
+          fps={fps}
+          onChange={(n) => patch({ animationFrames: n })}
+        />
+      </Section>
+      {/* ---------------- Camera ---------------- */}
+      <Section
+        title="Camera"
+        aside={[slide.camera && label(slide.camera), slide.bgMotion && `background ${label(slide.bgMotion).toLowerCase()}`].filter(Boolean).join(', ') || 'still'}
+        right={slide.camera || slide.bgMotion ? <ResetButton what="the camera" onClick={() => patch({ camera: undefined, bgMotion: undefined })} /> : undefined}
+      >
+        <ChoiceTiles
+          label="Camera move"
+          testId="camera-tiles"
+          value={slide.camera ?? 'none'}
+          options={CAMERA_MOVES}
+          nameOf={label}
+          columns={3}
+          onChoose={(v) => patch({ camera: v === 'none' ? undefined : v })}
+        />
+        <span className="group-label" style={{ display: 'block', margin: '8px 0 4px' }}>Background</span>
+        <ChoiceTiles
+          label="Background motion"
+          testId="bg-motion-tiles"
+          value={slide.bgMotion ?? 'none'}
+          options={BG_MOTIONS}
+          nameOf={label}
+          columns={3}
+          onChoose={(v) => patch({ bgMotion: v === 'none' ? undefined : v })}
+        />
+      </Section>
       {/* ---------------- Sound ---------------- */}
-      <Section title="Sound effect" aside={slide.sfx && slide.sfx !== 'none' ? (SFX_LABELS[slide.sfx] ?? String(slide.sfx)).replace(/ \(.*|…/g, '') : 'none'}>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <select
-            value={slide.sfx ?? 'none'}
-            data-testid="sfx-select"
-            onChange={async (e) => {
-              const v = e.target.value as SfxType
-              if (v === 'custom' && !slide.sfxSrc) {
-                const picked = await window.projectApi.pickAudio()
-                if (!picked) return
-                void loadCustomSfx(picked.mediaUrl)
-                patch({ sfx: 'custom', sfxSrc: picked.mediaUrl })
-                return
-              }
-              patch({ sfx: v })
-            }}
-          >
-            {SFX_TYPES.map((opt) => (
-              <option key={opt} value={opt}>
-                {SFX_LABELS[opt]}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={async () => {
-              if (slide.sfx === 'custom' && slide.sfxSrc) await loadCustomSfx(slide.sfxSrc)
-              else await loadBuiltInSfx()
-              playSlideSfx(slide, fps, sfxVolume)
-            }}
-            disabled={!slide.sfx || slide.sfx === 'none' || (slide.sfx === 'custom' && !slide.sfxSrc)}
-            className="btn"
-            title="Play this sound"
-          >
-            Test
-          </button>
-        </div>
+      <Section
+        title="Sound effect"
+        aside={slide.sfx && slide.sfx !== 'none' ? sfxName(slide.sfx) : 'none'}
+        right={slide.sfx && slide.sfx !== 'none' ? <ResetButton what="the sound" onClick={() => patch({ sfx: undefined, sfxGain: undefined, sfxOffset: undefined })} /> : undefined}
+      >
+        <ChoiceTiles
+          label="Sound effect"
+          testId="sfx-tiles"
+          value={slide.sfx ?? 'none'}
+          options={SFX_TYPES}
+          nameOf={sfxName}
+          columns={2}
+          picture={(o) => (o === 'none' ? null : <Icon name={o === 'custom' ? 'folder' : 'play'} size={11} />)}
+          onChoose={async (v) => {
+            // Choosing a sound plays it; choosing the one already chosen plays it again
+            if (v === 'custom' && !slide.sfxSrc) {
+              const picked = await window.projectApi.pickAudio()
+              if (!picked) return
+              await loadCustomSfx(picked.mediaUrl)
+              patch({ sfx: 'custom', sfxSrc: picked.mediaUrl })
+              playSlideSfx({ ...slide, sfx: 'custom', sfxSrc: picked.mediaUrl }, fps, sfxVolume)
+              return
+            }
+            patch({ sfx: v === 'none' ? undefined : v })
+            if (v === 'none') return
+            if (v === 'custom' && slide.sfxSrc) await loadCustomSfx(slide.sfxSrc)
+            else await loadBuiltInSfx()
+            playSlideSfx({ ...slide, sfx: v }, fps, sfxVolume)
+          }}
+        />
         {slide.sfx === 'custom' && (
           <div className="row" style={{ marginTop: 6 }}>
             <span className="row-label">File</span>
