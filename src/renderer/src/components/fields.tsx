@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isHexColor } from '../types/slide'
 import { Icon } from './Icon'
+import { shownPerUnit, tidy } from '../utils/sliderNumber'
 
 export function Slider({
   label: text,
@@ -24,6 +25,22 @@ export function Slider({
 }): JSX.Element {
   const back = reset === undefined ? undefined : () => onChange(reset)
   const hint = reset === undefined ? undefined : `Double-click to go back to ${format(reset)}`
+  // What is typed beside the slider is in the units it shows ("150" for 150%, "1.25" for 1.25×).
+  // `shown` is how many of those units make one unit of the value, or null when the number shown
+  // does not follow the value in a straight line (then it cannot be typed).
+  const shown = shownPerUnit(format, min, max)
+  const [typing, setTyping] = useState<string | null>(null)
+  const clamp = (v: number): number => Math.min(max, Math.max(min, v))
+  const commit = (): void => {
+    const n = typing === null ? NaN : parseFloat(typing.replace(',', '.'))
+    if (shown !== null && Number.isFinite(n)) onChange(clamp(n / shown))
+    setTyping(null)
+  }
+  const nudge = (dir: 1 | -1): void => {
+    const next = clamp(Math.round((value + dir * step) / step) * step)
+    onChange(next)
+    if (shown !== null) setTyping(tidy(next * shown))
+  }
   return (
     <div className="row">
       <span className="row-label" title={text}>
@@ -31,9 +48,35 @@ export function Slider({
       </span>
       <div className="row-value">
         <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} onDoubleClick={back} title={hint} aria-label={text} />
-        <span className="num" onDoubleClick={back} title={hint} style={back ? { cursor: 'default' } : undefined}>
-          {format(value)}
-        </span>
+        {typing !== null ? (
+          <input
+            className="num num-input"
+            autoFocus
+            value={typing}
+            inputMode="decimal"
+            aria-label={`${text}, as a number`}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setTyping(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commit()
+              else if (e.key === 'Escape') setTyping(null)
+              else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                e.preventDefault()
+                nudge(e.key === 'ArrowUp' ? 1 : -1)
+              } else return
+              e.stopPropagation()
+            }}
+          />
+        ) : shown !== null ? (
+          <button className="num num-type" onClick={() => setTyping(tidy(value * shown))} title="Click to type a number (↑ and ↓ change it a step at a time)" aria-label={`${text}: ${format(value)}. Click to type a number.`}>
+            {format(value)}
+          </button>
+        ) : (
+          <span className="num" onDoubleClick={back} title={hint} style={back ? { cursor: 'default' } : undefined}>
+            {format(value)}
+          </span>
+        )}
       </div>
     </div>
   )

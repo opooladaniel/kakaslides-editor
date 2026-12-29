@@ -330,6 +330,27 @@ app.on('browser-window-created', (_e, win) => {
       const musicOnly = { voice: band(220), music: band(880) }
       check(/No voice/.test(b.summary) && musicOnly.voice < -55 && musicOnly.music > -30, `voice unticked, music back: music only (voice ${musicOnly.voice} dB, music ${musicOnly.music} dB)`)
 
+      // ---- a lane switched off on the timeline is left out of the file, whatever is ticked ----
+      await js(`
+        window.__kaka.useEditorStore.getState().toggleLaneMute('music')
+        document.querySelector('[data-testid=export-menu]').click()
+        await new Promise((r) => setTimeout(r, 500))`)
+      b = await boxes()
+      const offNote = await js(`return document.querySelector('[data-testid=export-sound]').textContent`)
+      check(!b.music[0] && b.music[1] && /switched off on the timeline/.test(offNote), 'with Music switched off on the timeline, the Export page shows it unticked and says why')
+      s = await exportOnce()
+      const laneOff = band(880)
+      check(s.dialog === 'done' && !(laneOff > -55), `and the file has no music (${laneOff} dB)`)
+      await js(`
+        document.querySelector('[data-testid=export-menu]').click()
+        await new Promise((r) => setTimeout(r, 500))
+        document.querySelector('[data-testid=export-unmute-music]').click()
+        await new Promise((r) => setTimeout(r, 300))`)
+      b = await boxes()
+      const laneBack = await js(`return window.__kaka.useEditorStore.getState().musicMuted`)
+      s = await exportOnce()
+      check(b.music[0] && !b.music[1] && laneBack === false && band(880) > -30, `Switch on, on the Export page, brings the music back (${band(880)} dB)`)
+
       // ---- loudness: the music against the voice, and the level for YouTube ----
       const lufs = () => {
         const err = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-i', MP4, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr

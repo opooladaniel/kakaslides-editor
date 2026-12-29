@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useEditorStore, getSlideStartFrame } from '../store/useEditorStore'
+import { copySelectedClip, cutSelectedClip, duplicateSelectedClip, heldClipKind, pasteClip } from '../utils/clipActions'
 import { copySelectedSlides, cutSelectedSlides, pasteSlides, selectToEdge, stepSlide, trimSlideAtPlayhead } from '../utils/slideActions'
 
 interface ShortcutHandlers {
@@ -100,7 +101,7 @@ export function useShortcuts({ onSave, onSaveAs, onOpen, onNew, onExport, onFull
       }
       if (mod && letter === 'd') {
         e.preventDefault()
-        s.duplicateSlide()
+        if (!duplicateSelectedClip()) s.duplicateSlide()
         return
       }
       if (mod && letter === 'a') {
@@ -108,13 +109,15 @@ export function useShortcuts({ onSave, onSaveAs, onOpen, onNew, onExport, onFull
         if (s.slides.length > 1) useEditorStore.setState({ selectedIds: s.slides.map((x) => x.id), selectedLayerId: null, selectedMusicId: null })
         return
       }
-      // Copy, cut and paste work on slides, unless a layer or a music clip is what is selected, or
-      // some text on the page is highlighted (then Ctrl+C copies that text, as everywhere)
+      // Copy, cut and paste work on the selected layer or music clip, otherwise on slides; paste gives
+      // back whatever was copied last. With text on the page highlighted, Ctrl+C copies that text, as everywhere.
       if (mod && (letter === 'c' || letter === 'x' || letter === 'v') && !e.shiftKey && !e.altKey) {
-        if (s.selectedLayerId || s.selectedMusicId || (letter !== 'v' && window.getSelection()?.toString())) return
+        if (letter !== 'v' && window.getSelection()?.toString()) return
         e.preventDefault()
-        if (letter === 'c') copySelectedSlides()
-        else if (letter === 'x') cutSelectedSlides()
+        const onClip = Boolean(s.selectedLayerId || s.selectedMusicId)
+        if (letter === 'c') onClip ? copySelectedClip() : copySelectedSlides()
+        else if (letter === 'x') onClip ? cutSelectedClip() : cutSelectedSlides()
+        else if (heldClipKind()) pasteClip()
         else pasteSlides()
         return
       }

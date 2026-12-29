@@ -13,8 +13,8 @@ import { LayerLane } from './LayerLane'
 import { VoiceAnalysis, analyzeVoice } from '../utils/speech'
 import { SlideStrip } from './SlideStrip'
 import { ContextMenu, MenuEntry } from './ContextMenu'
+import { copySelectedClip, cutSelectedClip, duplicateSelectedClip, heldClipKind, pasteClip } from '../utils/clipActions'
 import { IconName } from './Icon'
-import { MutableLane, usePreviewMute } from '../store/usePreviewMute'
 import { isTypingTarget } from '../hooks/useShortcuts'
 import { copySelectedSlides, cutSelectedSlides, heldSlideCount, pasteSlides, selectSlides, selectedSlides, trimSlideAtPlayhead } from '../utils/slideActions'
 
@@ -30,7 +30,7 @@ const HEADER_W = 92
 /** The panels a track header can open */
 export type LanePanel = 'add' | 'music' | 'voice' | 'captions'
 /** What each lane is called at its left edge, and what a click on its name opens */
-const LANES: Record<string, { label: string; icon: IconName; panel?: LanePanel; mute?: MutableLane; hint: string }> = {
+const LANES: Record<string, { label: string; icon: IconName; panel?: LanePanel; mute?: 'music' | 'voice'; hint: string }> = {
   layers: { label: 'Layers', icon: 'layers', panel: 'add', hint: 'Text, pictures and effects over the slides. Click to open Add.' },
   slides: { label: 'Slides', icon: 'film', hint: 'The slides, in order. Drag one to move it, drag its right edge to trim it.' },
   music: { label: 'Music', icon: 'music', panel: 'music', mute: 'music', hint: 'Songs. Click to open the Music panel.' },
@@ -303,6 +303,7 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
   }
 
   const onScrubDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return // the right button opens a menu
     scrubbing.current = true
     e.currentTarget.setPointerCapture(e.pointerId)
     scrubTo(e.clientX)
@@ -375,7 +376,9 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
   /* ----- track headers: one per lane at the left edge, kept level with the lanes ----- */
   const [laneBoxes, setLaneBoxes] = useState<{ id: string; top: number; height: number }[]>([])
   const [scrollTop, setScrollTop] = useState(0)
-  const muted = usePreviewMute()
+  const musicMuted = useEditorStore((s) => s.musicMuted)
+  const voiceMuted = useEditorStore((s) => s.voiceMuted)
+  const muted = { music: musicMuted, voice: voiceMuted }
   const hasMusicLane = shownClips.length > 0
   const hasVoiceLane = Boolean(voice)
   const hasCaptionLane = captions.length > 0
@@ -396,7 +399,7 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
     ro.observe(inner)
     for (const el of inner.querySelectorAll('[data-lane]')) ro.observe(el)
     return () => ro.disconnect()
-  }, [hasMusicLane, hasVoiceLane, hasCaptionLane])
+  }, [hasMusicLane, hasVoiceLane, hasCaptionLane, Boolean(voiceSrc)])
 
   /* ----- dragging across empty timeline selects the slides under the band ----- */
   const [band, setBand] = useState<{ left: number; width: number; count: number } | null>(null)
@@ -439,19 +442,103 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
   }
 
   /* ----- right-click on a slide ----- */
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuEntry[] } | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
-  const onSlideMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+  /** Right-click anywhere on the timeline: the menu is for whatever is under the mouse */
+  const onTimelineMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+    if (target.closest('input, textarea, select')) return
+    e.preventDefault()
+    const s = useEditorStore.getState()
+    const open = (items: MenuEntry[]): void => setMenu({ x: e.clientX, y: e.clientY, items })
+    const slideEl = target.closest<HTMLElement>('[data-slide-clip]')
+    const slide = slideEl ? slides[Number(slideEl.dataset.slideClip)] : undefined
+    if (slide) {
+      // Right-clicking outside the selection moves the selection there, as in a file manager
+      if (!(s.selectedIds.length ? s.selectedIds.includes(slide.id) : s.selectedSlideId === slide.id)) s.selectSlide(slide.id)
+      return open(slideMenu())
+    }
+    const layerId = target.closest<HTMLElement>('[data-layer-clip]')?.dataset.layerClip
+    if (layerId && s.layers.some((l) => l.id === layerId)) {
+      s.selectLayer(layerId)
+      return open(layerMenu(layerId))
+    }
+    const clipId = target.closest<HTMLElement>('[data-music-clip]')?.dataset.musicClip
+    if (clipId && s.musicClips.some((c) => c.id === clipId)) {
+      s.selectMusicClip(clipId)
+      return open(musicMenu(clipId))
+    }
+    const markerId = target.closest<HTMLElement>('[data-marker]')?.dataset.marker
+    const marker = markers.find((m) => m.id === markerId)
+    if (marker) return open(markerMenu(marker.id, marker.frame))
+    open(emptyMenu(frameFromClientX(e.clientX)))
+  }
+  const pasteEntry = (at?: number): MenuEntry => {
+    const kind = heldClipKind()
+    const n = heldSlideCount()
+    return kind
+      ? { label: kind === 'layer' ? 'Paste the layer at the playhead' : 'Paste the music clip at the playhead', keys: 'Ctrl+V', testId: 'menu-paste', onPick: () => void pasteClip(at) }
+      : { label: n > 1 ? `Paste ${n} slides after` : 'Paste after', keys: 'Ctrl+V', disabled: n === 0, testId: 'menu-paste', onPick: () => void pasteSlides() }
+  }
+  const layerMenu = (id: string): MenuEntry[] => {
+    const s = useEditorStore.getState()
+    return [
+      { label: 'Copy', keys: 'Ctrl+C', testId: 'menu-copy', onPick: () => void copySelectedClip() },
+      { label: 'Cut', keys: 'Ctrl+X', testId: 'menu-cut', onPick: () => void cutSelectedClip() },
+      pasteEntry(),
+      { label: 'Duplicate', keys: 'Ctrl+D', testId: 'menu-duplicate', onPick: () => s.duplicateLayer(id) },
+      'line',
+      { label: 'Bring forward', testId: 'menu-forward', onPick: () => s.moveLayerZ(id, 1) },
+      { label: 'Send backward', testId: 'menu-backward', onPick: () => s.moveLayerZ(id, -1) },
+      'line',
+      { label: 'Delete', keys: 'Delete', danger: true, testId: 'menu-delete', onPick: () => s.deleteLayer(id) }
+    ]
+  }
+  const musicMenu = (id: string): MenuEntry[] => {
+    const s = useEditorStore.getState()
+    const clip = s.musicClips.find((c) => c.id === id)
+    const inside = Boolean(clip && s.currentFrame > clip.start && s.currentFrame < musicClipEnd(clip))
+    return [
+      { label: 'Split at the playhead', keys: 'S', disabled: !inside, testId: 'menu-split', onPick: () => void s.splitMusicClipAtPlayhead(id) },
+      { label: 'Crossfade with the clips it overlaps', testId: 'menu-crossfade', onPick: () => void s.crossfadeMusicClip(id) },
+      'line',
+      { label: 'Copy', keys: 'Ctrl+C', testId: 'menu-copy', onPick: () => void copySelectedClip() },
+      { label: 'Cut', keys: 'Ctrl+X', testId: 'menu-cut', onPick: () => void cutSelectedClip() },
+      pasteEntry(),
+      { label: 'Duplicate', keys: 'Ctrl+D', testId: 'menu-duplicate', onPick: () => void duplicateSelectedClip() },
+      'line',
+      { label: 'Delete', keys: 'Delete', danger: true, testId: 'menu-delete', onPick: () => s.deleteMusicClip(id) }
+    ]
+  }
+  const markerMenu = (id: string, frame: number): MenuEntry[] => [
+    { label: 'Go to this marker', testId: 'menu-goto', onPick: () => setCurrentFrame(frame) },
+    { label: 'Rename or recolour…', testId: 'menu-edit-marker', onPick: () => (setCurrentFrame(frame), setMarkerOpen(id)) },
+    'line',
+    { label: 'Delete the marker', danger: true, testId: 'menu-delete', onPick: () => useEditorStore.getState().deleteMarker(id) }
+  ]
+  const emptyMenu = (frame: number): MenuEntry[] => {
+    const s = useEditorStore.getState()
+    const after = s.slides.filter((_, i) => slideStarts[i] >= s.currentFrame).map((x) => x.id)
+    return [
+      pasteEntry(),
+      { label: 'Add a marker here', keys: 'M', testId: 'menu-add-marker', onPick: () => void s.addMarker(frame) },
+      { label: 'Move the playhead here', testId: 'menu-playhead', onPick: () => setCurrentFrame(frame) },
+      'line',
+      { label: 'Select every slide', keys: 'Ctrl+A', testId: 'menu-select-all', onPick: () => selectSlides(s.slides.map((x) => x.id)) },
+      { label: 'Select the slides after the playhead', disabled: after.length === 0, testId: 'menu-select-after', onPick: () => selectSlides(after) },
+      'line',
+      { label: 'Fit the whole video', keys: '0', testId: 'menu-fit', onPick: () => setZoom(1) }
+    ]
+  }
+  /** Double-click a slide to type its words: the Text tab opens with the cursor in the text */
+  const onSlideDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-slide-clip]')
     const slide = el ? slides[Number(el.dataset.slideClip)] : undefined
     if (!slide) return
-    e.preventDefault()
-    const s = useEditorStore.getState()
-    // Right-clicking outside the selection moves the selection there, as in a file manager
-    if (!(s.selectedIds.length ? s.selectedIds.includes(slide.id) : s.selectedSlideId === slide.id)) s.selectSlide(slide.id)
-    setMenu({ x: e.clientX, y: e.clientY })
+    useEditorStore.getState().selectSlide(slide.id)
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent('kaka:edit-slide-text')), 60)
   }
-  const menuItems = (): MenuEntry[] => {
+  const slideMenu = (): MenuEntry[] => {
     const s = useEditorStore.getState()
     const n = selectedSlides().length
     const many = n > 1 ? ` ${n} slides` : ''
@@ -462,7 +549,7 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
       'line',
       { label: `Copy${many}`, keys: 'Ctrl+C', testId: 'menu-copy', onPick: () => void copySelectedSlides() },
       { label: `Cut${many}`, keys: 'Ctrl+X', disabled: n >= s.slides.length, testId: 'menu-cut', onPick: () => void cutSelectedSlides() },
-      { label: heldSlideCount() > 1 ? `Paste ${heldSlideCount()} slides after` : 'Paste after', keys: 'Ctrl+V', disabled: heldSlideCount() === 0, testId: 'menu-paste', onPick: () => void pasteSlides() },
+      pasteEntry(),
       { label: 'Duplicate', keys: 'Ctrl+D', disabled: n !== 1, testId: 'menu-duplicate', onPick: () => s.duplicateSlide() },
       'line',
       { label: 'Select every slide', keys: 'Ctrl+A', onPick: () => selectSlides(s.slides.map((x) => x.id)) },
@@ -831,14 +918,14 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
                   <Icon name={lane.icon} size={13} />
                   {b.height >= 14 && <span>{lane.label}</span>}
                 </button>
-                {lane.mute && b.height >= 20 && (
+                {lane.mute && b.height >= 20 && !(b.id === 'music' ? !hasMusicLane : !voiceSrc) && (
                   <button
                     className={`icon-btn${off ? ' is-on' : ''}`}
                     style={{ width: 20, height: 20, marginLeft: 'auto' }}
-                    onClick={() => muted.toggle(lane.mute as MutableLane)}
+                    onClick={() => useEditorStore.getState().toggleLaneMute(lane.mute as 'music' | 'voice')}
                     aria-pressed={off}
                     aria-label={off ? `Unmute the ${lane.label.toLowerCase()}` : `Mute the ${lane.label.toLowerCase()}`}
-                    title={`${off ? 'Silenced while you edit. Click to hear it again.' : `Silence the ${lane.label.toLowerCase()} while you edit.`} Exports are not affected: Export → Sound in the file decides what a video contains.`}
+                    title={off ? `The ${lane.label.toLowerCase()} is off: silent here and left out of exports. Click to switch it back on.` : `Switch the ${lane.label.toLowerCase()} off: silent here and left out of exports. Saved with the project.`}
                     data-testid={`mute-${lane.mute}`}
                   >
                     <Icon name={off ? 'volume-off' : 'volume'} size={13} />
@@ -866,6 +953,7 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
         <div
           ref={innerRef}
           data-marquee
+          onContextMenu={onTimelineMenu}
           onPointerDown={onMarqueeDown}
           onPointerMove={onMarqueeMove}
           onPointerUp={onMarqueeUp}
@@ -916,6 +1004,7 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
                 title={`${m.label} at ${(m.frame / fps).toFixed(2)} s. Drag to move, click to edit.`}
                 onPointerDown={(e) => {
                   e.stopPropagation()
+                  if (e.button !== 0) return // the right button opens a menu
                   e.currentTarget.setPointerCapture(e.pointerId)
                   markerDrag.current = { id: m.id, startX: e.clientX, startFrame: m.frame, moved: false }
                 }}
@@ -981,7 +1070,7 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
             ref={stripRef}
             data-lane="slides"
             data-marquee
-            onContextMenu={onSlideMenu}
+            onDoubleClick={onSlideDoubleClick}
             role="listbox"
             aria-label="Slides, in order. Page Up and Page Down move between them; Alt+Left and Alt+Right move the selected slide; Alt+Shift+Left and Right make it shorter or longer."
             aria-multiselectable="true"
@@ -1001,6 +1090,14 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
             >
               <MusicLane clips={shownClips} waveforms={waveforms} beats={clipBeats} ppf={ppf} fps={fps} frameFromClientX={frameFromClientX} />
             </div>
+          )}
+
+          {shownClips.length === 0 && (
+            <EmptyLane lane="music" text="No music yet. Drop a song on this row, or click to choose one." onClick={() => onOpenPanel?.('music')} />
+          )}
+
+          {!voiceSrc && (
+            <EmptyLane lane="voice" text="No voiceover yet. Drop a recording on this row, or click to choose one." onClick={() => onOpenPanel?.('voice')} />
           )}
 
           {(voice || captions.length > 0) && (
@@ -1071,12 +1168,40 @@ export function Timeline({ onOpenPanel }: { onOpenPanel?: (panel: LanePanel) => 
         </div>
       </div>
       </div>
-      {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems()} onClose={closeMenu} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={closeMenu} />}
     </div>
   )
 }
 
 /** Times on the ruler */
+/**
+ * The row a lane has before anything is on it, so the timeline always shows the same lanes and
+ * there is somewhere to drop a file. `data-drop` tells the window's drop handler what a file
+ * dropped here is for.
+ */
+function EmptyLane({ lane, text, onClick }: { lane: 'music' | 'voice'; text: string; onClick: () => void }): JSX.Element {
+  return (
+    <div
+      data-lane={lane}
+      data-drop={lane}
+      data-testid={`empty-lane-${lane}`}
+      role="button"
+      tabIndex={0}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className="empty-lane"
+    >
+      {text}
+    </div>
+  )
+}
+
 const Ticks = memo(function Ticks({ ticks, ppf }: { ticks: { frame: number; label: string }[]; ppf: number }): JSX.Element {
   return (
     <>

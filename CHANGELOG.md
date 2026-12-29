@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Timeline, more of the small things.** The Music and Voice rows are always there; an empty one says
+  what to drop on it, and a recording dropped on the empty Voice row becomes the voiceover. The speaker
+  beside Music or Voice now switches the lane off for exports too, is saved with the project, and the
+  Export page shows a lane that is off with a button to switch it back on. Right-click works everywhere
+  on the timeline: layers, music clips, markers and empty timeline each have a menu. `Ctrl+C`, `Ctrl+X`,
+  `Ctrl+V` and `Ctrl+D` work on the selected layer or music clip (a pasted one starts at the playhead).
+  Double-click a slide to type its words.
+- **Panels.** Click the number beside any slider to type an exact value (`↑`/`↓` step it, `Esc` leaves it
+  alone). Fonts are tiles, each in its own face. Ornament, text jitter and vignette strength are choices
+  side by side instead of drop-downs.
+- Changed: a lane switched off with its speaker used to affect the preview only. It now also leaves the
+  lane out of exported videos.
 - **Cultivation pack, part two.** Ten more motion graphics in the Cultivation group: sword-qi crescents,
   golden core, talisman flurry, lotus bloom, ink splash, spirit dragon, rising spirit qi, domain (drains
   the colour outside a circle), sect emblem and a paper map with a route that inks itself from place to

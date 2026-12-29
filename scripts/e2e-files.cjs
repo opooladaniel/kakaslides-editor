@@ -45,7 +45,7 @@ fs.writeFileSync(
       { id: 'm2', src: abs('song.wav'), start: 60, offsetSec: 2, duration: 60, volume: 1, fadeIn: 0, fadeOut: 0 }
     ],
     voicePath: abs('voice.wav'),
-    sfxEnabled: true, sfxVolume: 0.7, bgmVolume: 0.5, bgmFadeOut: true, voiceVolume: 1, voiceOffsetSec: 0, duckMusic: true, duckAmount: 0.3,
+    sfxEnabled: true, sfxVolume: 0.7, bgmVolume: 0.5, bgmFadeOut: true, voiceVolume: 1, voiceOffsetSec: 0, duckMusic: true, duckAmount: 0.3, musicMuted: true,
     captions: [], markers: []
   })
 )
@@ -88,6 +88,8 @@ app.on('browser-window-created', (_e, win) => {
         if (/Missing file/.test(notice)) break
         await sleep(200)
       }
+      const lanes = await js(`const s = window.__kaka.useEditorStore.getState(); return [s.musicMuted, s.voiceMuted]`)
+      check(lanes[0] === true && lanes[1] === false, `a lane switched off on the timeline comes back switched off when the project is opened (music ${lanes[0]}, voice ${lanes[1]})`)
       check(/Missing files: /.test(notice) && /scene\.png/.test(notice) && /Find them/.test(notice), `opening a project whose files moved says so: ${notice.replace('✕', '').slice(0, 130)}`)
       await js(`[...document.querySelectorAll('#root [role=status] button, #root [role=alert] button')].find((b) => /Find them/.test(b.textContent)).click(); await new Promise((r) => setTimeout(r, 600))`)
       let rows = await js(`return [...document.querySelectorAll('[data-testid=missing-row]')].map((r) => r.innerText.split(String.fromCharCode(10)).join(' | '))`)
@@ -130,6 +132,7 @@ app.on('browser-window-created', (_e, win) => {
       check(inDir(u.scene, media) && inDir(u.logo, media) && u.songs.every((x) => inDir(x, media)) && inDir(u.voice, media), 'the project now uses the copies')
       const disk = JSON.parse(fs.readFileSync(projectFile, 'utf8'))
       const rel = (p) => String(p).replace(/\\/g, '/')
+      check(disk.musicMuted === true && disk.voiceMuted === false, `and it is written back into the project file (musicMuted ${disk.musicMuted}, voiceMuted ${disk.voiceMuted})`)
       check(rel(disk.slides[0].bgImageSrc) === 'media/scene.png' && rel(disk.musicClips[1].src) === 'media/song.wav' && rel(disk.voicePath) === 'media/voice.wav' && rel(disk.layers[0].src) === 'media/logo.png',
         `the saved project file points into its own folder (${rel(disk.slides[0].bgImageSrc)}, ${rel(disk.voicePath)}): the folder can be moved as one piece`)
       await js(`document.querySelector('[data-testid=file-menu]').click(); await new Promise((r) => setTimeout(r, 200)); document.querySelector('[data-testid=menu-collect]').click(); await new Promise((r) => setTimeout(r, 800))`)

@@ -5,6 +5,7 @@
 import { Slide } from '../types/slide'
 import { useEditorStore, getSlideStartFrame } from '../store/useEditorStore'
 import { getSlideAtFrame } from './timeline'
+import { dropHeldClip } from './clipActions'
 
 const st = () => useEditorStore.getState()
 
@@ -23,7 +24,10 @@ export const heldSlideCount = (): number => held.length
 /** Copies the selected slides. Returns how many. */
 export function copySelectedSlides(): number {
   const picked = selectedSlides()
-  if (picked.length) held = picked.map((x) => structuredClone(x))
+  if (picked.length) {
+    held = picked.map((x) => structuredClone(x))
+    dropHeldClip()
+  }
   return picked.length
 }
 
@@ -32,6 +36,7 @@ export function cutSelectedSlides(): number {
   const picked = selectedSlides()
   if (!picked.length) return 0
   held = picked.map((x) => structuredClone(x))
+  dropHeldClip()
   st().deleteSlides(picked.map((x) => x.id))
   return picked.length
 }

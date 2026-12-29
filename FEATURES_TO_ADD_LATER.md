@@ -50,8 +50,13 @@ the Dec 21 review turned up, except what is listed under "Still open".
   (Q and W, Ctrl+B, = - 0, N, Up and Down).
 - **Inspector, Motion & sound tab**: transitions, text animations, camera moves and sounds are tiles in
   view; a transition tile plays when pointed at, a sound plays when chosen, and each group has a Reset.
-  Next: the same for the Text and Look tabs, typed numbers beside sliders, mute saved with the project,
-  and selection and menus for layer and music clips.
+- **Editor quality of life, batch 2**: Music and Voice rows always shown with drop targets; the lane
+  speakers saved with the project and applied to exports; right-click menus on layers, music clips,
+  markers and empty timeline; copy, cut, paste and duplicate for a layer or a music clip; double-click
+  a slide to type its words; a number you can type beside every slider; fonts as tiles in their own
+  face; ornament, jitter and vignette strength side by side.
+  Next: selecting several layers or music clips at once, locking a lane, Alt-drag to start the band on
+  a slide, and tiles for the rest of the Look tab (pattern, fit, blend, blur).
 
 ## Done in 2.13.5 (Dec 27, 2026): fixes
 
@@ -158,7 +163,7 @@ drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
 
 ## How it is tested
 
-- Unit tests: 215.
+- Unit tests: 218.
 - 23 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
   transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
   files, startup, tempo, clips, held, themes, qol, effects. All but the listening test run on two fresh Windows machines on every push.

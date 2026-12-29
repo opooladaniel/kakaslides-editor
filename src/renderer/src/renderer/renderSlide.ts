@@ -66,6 +66,9 @@ interface FontSpec {
   label: string
 }
 
+/** How a font choice is set in CSS, for showing its name in its own face */
+export const fontFace = (choice: FontChoice): { family: string; weight: number; label: string } => FONTS[choice] ?? FONTS.mincho
+
 const FONTS: Record<FontChoice, FontSpec> = {
   mincho: {
     family: '"Shippori Mincho", "Source Han Serif JP", "Noto Serif JP", "Yu Mincho", Georgia, serif',
