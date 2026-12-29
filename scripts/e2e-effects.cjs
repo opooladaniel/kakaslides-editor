@@ -66,9 +66,13 @@ app.on('browser-window-created', (_e, win) => {
         check(first !== empty && later !== first && again === first, `${fx}: draws, moves, and frame 40 is the same picture when the playhead comes back`)
       }
       const added = await js(`const row = () => document.querySelector('[data-testid=add-motion-menu]')
-        if (!row()) { document.querySelector('[data-rail=add]').click(); await new Promise((r) => setTimeout(r, 400)) }
-        row()?.click()
-        await new Promise((r) => setTimeout(r, 400)); return document.body.textContent`)
+        for (let i = 0; i < 40; i++) {
+          if (/Formation array/.test(document.body.textContent)) break
+          if (!row()) document.querySelector('[data-rail=add]').click()
+          else if (!row().classList.contains('is-on')) row().click()
+          await new Promise((r) => setTimeout(r, 250))
+        }
+        return document.body.textContent`)
       check(/Cultivation/.test(added) && /Everyday/.test(added) && /Formation array/.test(added) && /Sky lanterns/.test(added), 'the Add drawer lists the Cultivation and Everyday groups')
 
       await js(`const st = window.__kaka.useEditorStore.getState(); window.__kaka.useEditorStore.setState({ layers: [] })
