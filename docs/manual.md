@@ -17,7 +17,8 @@ Everything the editor can do, in detail. For a quick overview, see the [README](
   drop (bounce), shake, glitch, blur-in, letter spread.
 - **Camera moves** across the whole slide: slow zoom in/out, pan left/right, drift, handheld shake.
 - **Transitions** into a slide: cut, crossfade, white flash, dip to black, wipe, push, zoom
-  through, glitch, slice.
+  through, glitch, slice, and six for cultivation and fantasy stories: sword slash, ink bleed, lightning
+  strike, mist, formation circle, talisman burn (these read best at 12 frames or more).
 - **Backgrounds**: images *or video clips* (mp4/webm/mov/m4v/mkv). Fit modes: fill, fit, or
   blur, which puts a sharp copy over a blurred fill and suits portrait book covers in a 16:9 frame.
   Video clips have a start offset, loop if they're shorter than the slide, and stay continuous
@@ -78,6 +79,8 @@ and images, and can run across several slides.
 | Energy | Glowing orbs, Pulled into orbit, Spark burst, Shockwave rings, Speed lines, Burnt paths, Distortion halo, Pocket of space, Aura bubble, Energy tendrils, Eye glint |
 | Space | Starfield, Stars blink out, Planets destroyed |
 | Destruction | Cracks, Void, Sky of blades, Prison bars, Floating shards, Black fire orbs |
+| Cultivation | Heavenly tribulation, Breakthrough beam, Formation array, Flying swords, Qi aura |
+| Everyday | Falling petals, Falling leaves, Rain, Snow, Fireflies, Sky lanterns, Steam, Sunbeams |
 | Diagrams | Path to target, Dominoes, Ladder of levels, Counter |
 
 - In the layer panel you can change the colours, **Amount**, **Speed** and **Size**. **Shuffle**
@@ -311,7 +314,7 @@ what happened.
 | `v` | Vertical Japanese text |
 | `sub:TEXT` `pos:top-left` | Corner subtext and its corner |
 | `anim:NAME[/len]` | Text animation: `fade typewriter punch rise drop shake glitch blur spread` |
-| `tr:NAME[/len]` | Transition in: `fade flash dip wipe-left wipe-right push-left push-up zoom glitch slice` |
+| `tr:NAME[/len]` | Transition in: `fade flash dip wipe-left wipe-right push-left push-up zoom glitch slice slash ink lightning mist formation burn` |
 | `cam:NAME` | Camera: `zoom-in zoom-out pan-left pan-right drift shake` |
 | `bg:FILE` `fit:cover\|contain\|blur` `dim:0.4` `start:12s` | Background image/video, fit, dim, clip start |
 | `font:mincho\|gothic\|impact\|mono` `at:top\|center\|bottom` `scale:0.9` | Typography |

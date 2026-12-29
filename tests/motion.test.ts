@@ -59,3 +59,15 @@ test('nebula is a full-frame space effect with two colours', () => {
   assert.ok(MOTION_PRESETS.nebula.color2)
   assert.equal(normalizeLayers([{ kind: 'motion', fx: 'nebula', start: 0, duration: 30 }]).length, 1)
 })
+
+test('the cultivation and everyday effects are registered, in their own groups', () => {
+  const cultivation = ['tribulation', 'breakthrough', 'formation', 'swords', 'aura'] as const
+  const everyday = ['petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'steam', 'sunbeams'] as const
+  for (const fx of cultivation) assert.equal(MOTION_PRESETS[fx].group, 'Cultivation', fx)
+  for (const fx of everyday) assert.equal(MOTION_PRESETS[fx].group, 'Everyday', fx)
+  // weather and things in the air cover the frame; a beam, an array, swords, an aura and steam are placed
+  for (const fx of ['tribulation', 'petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'sunbeams'] as const) assert.equal(MOTION_PRESETS[fx].fullFrame, true, fx)
+  for (const fx of ['breakthrough', 'formation', 'swords', 'aura', 'steam'] as const) assert.ok(!MOTION_PRESETS[fx].fullFrame, fx)
+  assert.equal(newMotionLayer(0, 90, 'formation').value, 60) // its tilt
+  assert.equal(normalizeLayers(cultivation.map((fx) => ({ kind: 'motion', fx, start: 0, duration: 30 }))).length, 5)
+})

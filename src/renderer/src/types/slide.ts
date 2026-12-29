@@ -47,6 +47,12 @@ export type TransitionType =
   | 'zoom'
   | 'glitch'
   | 'slice'
+  | 'slash'
+  | 'ink'
+  | 'lightning'
+  | 'mist'
+  | 'formation'
+  | 'burn'
 export type BgFit = 'cover' | 'contain' | 'blur' | 'tile'
 export type FontChoice =
   | 'mincho'
@@ -392,7 +398,13 @@ export const TRANSITIONS: readonly TransitionType[] = [
   'push-up',
   'zoom',
   'glitch',
-  'slice'
+  'slice',
+  'slash',
+  'ink',
+  'lightning',
+  'mist',
+  'formation',
+  'burn'
 ]
 export const BG_FITS: readonly BgFit[] = ['cover', 'contain', 'blur', 'tile']
 export const FONT_CHOICES: readonly FontChoice[] = [
