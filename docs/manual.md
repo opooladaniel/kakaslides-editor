@@ -42,6 +42,8 @@ Everything the editor can do, in detail. For a quick overview, see the [README](
   - slide change and clapper,
   - typing (typewriter keys that follow the typewriter animation), typewriter bell, ding and small bell,
   - page turn, paper tear, whoosh, swish and drum hit,
+  - for cultivation stories: gong, temple bell (a struck singing bowl), sword unsheathe, thunder, wind
+    chimes and a string pluck,
   - or **your own audio file**.
   - Each slide has its own volume and timing (up to 1.5 s before or after the cut).
 - **Beat sync**: the waveform shows the beats.
@@ -338,7 +340,7 @@ what happened.
 | `blend:multiply` `opacity:0.6` `bgx:0.3` `bgy:0.5` `fit:tile` `blur:moderate` `bgmove:slide\|jitter` | Background layer |
 | `pattern:rings` `patcolor:#hex` | Pattern texture |
 | `overlay:FILE` `oblend:screen` `oopacity:0.8` `ofit:contain` `ox:1` `oy:0` | Top image layer |
-| `sfx:NAME` `sfxvol:1.5` `sfxat:-0.25` | Sound: `shutter film flash wind burst slide clapper typing tbell ding bell page tear whoosh swish drum`, its volume (0–2) and timing in seconds |
+| `sfx:NAME` `sfxvol:1.5` `sfxat:-0.25` | Sound: `shutter film flash wind burst slide clapper typing tbell ding bell page tear whoosh swish drum gong temple unsheathe thunder chimes pluck`, its volume (0–2) and timing in seconds |
 | `outline:0.08` `outlinecolor:#hex` `grad:#hex` `hl:#hex` | Text outline, gradient fill, highlight colour (wrap words in `*stars*`) |
 
 `bg:` paths are resolved relative to the saved project file (or absolute). Inside values, write

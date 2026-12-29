@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Six sounds for cultivation stories**: gong, temple bell (a struck singing bowl), sword unsheathe,
+  thunder, wind chimes and a string pluck. Real CC0 recordings by Joseph Sardin (BigSoundBank.com), as
+  the other built-in sounds are; see `scripts/sfx/CREDITS.md`. This finishes the cultivation pack.
 - **Timeline, more of the small things.** The Music and Voice rows are always there; an empty one says
   what to drop on it, and a recording dropped on the empty Voice row becomes the voiceover. The speaker
   beside Music or Voice now switches the lane off for exports too, is saved with the project, and the
@@ -20,8 +23,7 @@
   place. Four transitions: qi shockwave, scroll unroll, mirror shatter, petal storm. Five text animations:
   brush on, seal stamp, burn in, jade shimmer, qi pulse. Two camera moves: impact zoom and heavenly descent.
   Three looks on the Look tab: ink wash, scroll border, and gold leaf for *starred* words. Five cards under
-  Templates: technique, breakthrough, versus, sect emblem, map with a route. The six sounds (gong, temple
-  bell, guqin, sword unsheathe, thunder, wind chimes) are not in yet: they need recordings.
+  Templates: technique, breakthrough, versus, sect emblem, map with a route.
 - A template can now bring a motion graphic with it; the slide and the graphic are one undo step.
 - **The Motion & sound tab shows its choices instead of hiding them in drop-downs.** Transitions, text
   animations, camera moves and sounds are tiles. A transition tile shows a small picture drawn by the same
