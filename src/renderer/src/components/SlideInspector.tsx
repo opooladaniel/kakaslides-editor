@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useEditorStore, getSlideStartFrame } from '../store/useEditorStore'
-import { FONT_LABELS, PRESET_THEMES } from '../renderer/renderSlide'
+import { FONT_LABELS, PRESET_THEMES, fontFace } from '../renderer/renderSlide'
 import { Section } from './Section'
 import { ColorField, Slider, NumberInput } from './fields'
 import { LayerInspector } from './LayerInspector'
@@ -191,6 +191,22 @@ export function SlideInspector(): JSX.Element {
   const layerSelected = useEditorStore((s) => s.selectedLayerId !== null && s.layers.some((l) => l.id === s.selectedLayerId))
   const slideIndex = slides.findIndex((s) => s.id === selectedSlideId)
   const slide = slideIndex !== -1 ? slides[slideIndex] : null
+
+  // Double-clicking a slide on the timeline asks for its words: open the Text tab and put the cursor in them
+  useEffect(() => {
+    const edit = (): void => {
+      setTab('text')
+      window.setTimeout(() => {
+        const box = document.querySelector<HTMLTextAreaElement>('textarea[data-slide-text]')
+        if (!box) return
+        box.focus()
+        box.select()
+      }, 30)
+    }
+    window.addEventListener('kaka:edit-slide-text', edit)
+    return () => window.removeEventListener('kaka:edit-slide-text', edit)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (layerSelected) return <LayerInspector />
   if (multi) return <MultiSlidePanel />
@@ -388,6 +404,7 @@ export function SlideInspector(): JSX.Element {
                   </span>
                 </div>
                 <textarea
+                  data-slide-text={i === 0 ? '' : undefined}
                   value={panel.text}
                   onChange={(e) => patch(setPanelText(slide, panelCount, i, { text: e.target.value }))}
                   placeholder="Text"
@@ -412,6 +429,7 @@ export function SlideInspector(): JSX.Element {
           </div>
         ) : (
           <textarea
+            data-slide-text
             value={slide.text}
             onChange={(e) => patch({ text: e.target.value })}
             placeholder={
@@ -428,12 +446,25 @@ export function SlideInspector(): JSX.Element {
             rows={special ? 1 : slide.layout === 'paragraph' ? 6 : 3}
           />
         )}
-        <Select
-          label="Font"
-          value={slide.font ?? 'mincho'}
-          options={FONT_CHOICES}
-          onChange={(v) => patch({ font: v === 'mincho' ? undefined : (v as FontChoice) })}
-        />
+        <div className="row" style={{ alignItems: 'flex-start' }}>
+          <span className="row-label" style={{ paddingTop: 6 }}>Font</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <ChoiceTiles
+              label="Font"
+              testId="font-tiles"
+              columns={3}
+              value={slide.font ?? 'mincho'}
+              options={FONT_CHOICES}
+              nameOf={(f) => fontFace(f).label.replace(/ \(.*/, '')}
+              picture={(f) => (
+                <span className="tile-font" style={{ fontFamily: fontFace(f).family, fontWeight: fontFace(f).weight }} title={fontFace(f).label}>
+                  Aa 永
+                </span>
+              )}
+              onChoose={(f) => patch({ font: f === 'mincho' ? undefined : f })}
+            />
+          </div>
+        </div>
         {!special && (
           <>
         <Slider
@@ -550,8 +581,9 @@ export function SlideInspector(): JSX.Element {
           />
         </div>
         <div style={styles.grid2}>
-          <Select
+          <SegRow
             label="Text jitter"
+            testId="jitter-seg"
             value={slide.textJitter ?? 'none'}
             options={TEXT_JITTERS}
             onChange={(v) => patch({ textJitter: v === 'none' ? undefined : (v as TextJitter) })}
@@ -617,8 +649,9 @@ export function SlideInspector(): JSX.Element {
           <TextField label="Left edge" value={slide.sideLeftText} placeholder="@yourchannel" onChange={(v) => patch({ sideLeftText: v })} />
           <TextField label="Right edge" value={slide.sideRightText} placeholder="kakaslides" onChange={(v) => patch({ sideRightText: v })} />
         </div>
-        <Select
+        <SegRow
           label="Ornament"
+          testId="ornament-seg"
           value={slide.ornament ?? 'none'}
           options={ORNAMENTS}
           onChange={(v) => patch({ ornament: v === 'none' ? undefined : (v as Ornament) })}
@@ -733,8 +766,9 @@ export function SlideInspector(): JSX.Element {
           ))}
         </div>
         {slide.vignette && (
-          <Select
+          <SegRow
             label="Vignette"
+            testId="vignette-seg"
             value={slide.vignetteSize ?? 'moderate'}
             options={STRENGTHS}
             onChange={(v) => patch({ vignetteSize: v === 'moderate' ? undefined : (v as Strength) })}
@@ -1136,6 +1170,24 @@ function Select({
         ))}
       </select>
     </label>
+  )
+}
+
+/** A few choices side by side, all in view: what a short drop-down holds */
+function SegRow({ label: text, value, options, onChange, testId }: { label: string; value: string; options: readonly string[]; onChange: (v: string) => void; testId?: string }): JSX.Element {
+  return (
+    <div className="row">
+      <span className="row-label" title={text}>
+        {text}
+      </span>
+      <div className="seg" role="radiogroup" aria-label={text} data-testid={testId} style={{ flex: 1 }}>
+        {options.map((o) => (
+          <button key={o} role="radio" aria-checked={o === value} className={o === value ? 'is-on' : ''} onClick={() => onChange(o)} data-choice={o} title={label(o)}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label(o)}</span>
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 

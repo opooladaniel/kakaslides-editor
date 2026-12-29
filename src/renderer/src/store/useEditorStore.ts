@@ -90,6 +90,9 @@ export interface EditorState {
   /* Voiceover track */
   voiceSrc: string | null
   voiceVolume: number
+  /** Lanes switched off by the speaker at the left of the timeline: silent in the preview and left out of exports */
+  musicMuted: boolean
+  voiceMuted: boolean
   /** Timeline second where the voice file starts (negative = skip into the file) */
   voiceOffsetSec: number
   /** Lower the music automatically while the voice is speaking */
@@ -142,6 +145,7 @@ export interface EditorState {
   setLoop: (on: boolean) => void
   setVoiceSrc: (src: string | null) => void
   setVoiceVolume: (v: number) => void
+  toggleLaneMute: (lane: 'music' | 'voice') => void
   setVoiceOffsetSec: (sec: number) => void
   setDuckMusic: (on: boolean) => void
   setDuckAmount: (v: number) => void
@@ -300,6 +304,8 @@ export const useEditorStore = create<EditorState>((set, get) => {
     bpmOffsetSec: 0,
     voiceSrc: null,
     voiceVolume: 1,
+    musicMuted: false,
+    voiceMuted: false,
     voiceOffsetSec: 0,
     duckMusic: true,
     duckAmount: 0.3,
@@ -482,6 +488,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
       })),
     setLoop: (loop) => set({ loop }),
     setVoiceSrc: (voiceSrc) => set({ voiceSrc }),
+    toggleLaneMute: (lane) => set((s) => (lane === 'music' ? { musicMuted: !s.musicMuted } : { voiceMuted: !s.voiceMuted })),
     setVoiceVolume: (v) => set({ voiceVolume: Math.max(0, Math.min(2, Number.isFinite(v) ? v : 1)) }),
     setVoiceOffsetSec: (sec) => set({ voiceOffsetSec: Number.isFinite(sec) ? Math.max(-86400, Math.min(86400, sec)) : 0 }),
     setDuckMusic: (duckMusic) => set({ duckMusic }),

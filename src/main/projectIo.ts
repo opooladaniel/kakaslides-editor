@@ -31,6 +31,8 @@ export interface ProjectFileData {
   bgmFadeOut?: boolean
   voicePath?: string | null
   voiceVolume?: number
+  musicMuted?: boolean
+  voiceMuted?: boolean
   voiceOffsetSec?: number
   duckMusic?: boolean
   duckAmount?: number

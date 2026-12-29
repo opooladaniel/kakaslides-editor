@@ -117,6 +117,8 @@ interface DocState {
   bpmOffsetSec: number
   voicePath: string | null
   voiceVolume: number
+  musicMuted: boolean
+  voiceMuted: boolean
   voiceOffsetSec: number
   duckMusic: boolean
   duckAmount: number
@@ -148,6 +150,8 @@ export function App(): JSX.Element {
   const bpmOffsetSec = useEditorStore((s) => s.bpmOffsetSec)
   const voiceSrc = useEditorStore((s) => s.voiceSrc)
   const voiceVolume = useEditorStore((s) => s.voiceVolume)
+  const musicMuted = useEditorStore((s) => s.musicMuted)
+  const voiceMuted = useEditorStore((s) => s.voiceMuted)
   const voiceOffsetSec = useEditorStore((s) => s.voiceOffsetSec)
   const duckMusic = useEditorStore((s) => s.duckMusic)
   const duckAmount = useEditorStore((s) => s.duckAmount)
@@ -311,6 +315,8 @@ export function App(): JSX.Element {
       bpmOffsetSec,
       voicePath,
       voiceVolume,
+      musicMuted,
+      voiceMuted,
       voiceOffsetSec,
       duckMusic,
       duckAmount,
@@ -319,7 +325,7 @@ export function App(): JSX.Element {
       markers,
       layers
     }),
-    [fps, aspect, musicClips, slides, sfxEnabled, sfxVolume, bgmVolume, bgmFadeOut, beatSensitivity, bpm, bpmOffsetSec, voicePath, voiceVolume, voiceOffsetSec, duckMusic, duckAmount, captions, captionStyle, markers, layers]
+    [fps, aspect, musicClips, slides, sfxEnabled, sfxVolume, bgmVolume, bgmFadeOut, beatSensitivity, bpm, bpmOffsetSec, voicePath, voiceVolume, musicMuted, voiceMuted, voiceOffsetSec, duckMusic, duckAmount, captions, captionStyle, markers, layers]
   )
   const snapshot = useMemo(() => docSnapshot(doc), [doc])
   const [savedSnapshot, setSavedSnapshot] = useState(snapshot)
@@ -340,6 +346,8 @@ export function App(): JSX.Element {
     useEditorStore.setState({
       voiceSrc: opts.voiceUrl ?? (d.voicePath ? pathToMediaUrl(d.voicePath) : null),
       voiceVolume: d.voiceVolume,
+      musicMuted: d.musicMuted,
+      voiceMuted: d.voiceMuted,
       voiceOffsetSec: d.voiceOffsetSec,
       duckMusic: d.duckMusic,
       duckAmount: d.duckAmount,
@@ -457,6 +465,8 @@ export function App(): JSX.Element {
       bpmOffsetSec: st.bpmOffsetSec,
       voicePath,
       voiceVolume: st.voiceVolume,
+      musicMuted: st.musicMuted,
+      voiceMuted: st.voiceMuted,
       voiceOffsetSec: st.voiceOffsetSec,
       duckMusic: st.duckMusic,
       duckAmount: st.duckAmount,
@@ -627,6 +637,8 @@ export function App(): JSX.Element {
       bpmOffsetSec: 0,
       voicePath: null,
       voiceVolume: 1,
+      musicMuted: false,
+      voiceMuted: false,
       voiceOffsetSec: 0,
       duckMusic: true,
       duckAmount: 0.3,
@@ -779,9 +791,9 @@ export function App(): JSX.Element {
           sfxVolume,
           bgmVolume,
           // The clips as they really play (never past the end of their files)
-          musicClips: exportSound.music ? store().musicClips.map((c) => fitMusicClip(c, fps)) : [],
+          musicClips: exportSound.music && !musicMuted ? store().musicClips.map((c) => fitMusicClip(c, fps)) : [],
           bgmFadeOut,
-          voice: voiceSrc && exportSound.voice ? { src: voiceSrc, volume: voiceVolume, offsetSec: voiceOffsetSec, duck: duckMusic, duckAmount } : null
+          voice: voiceSrc && exportSound.voice && !voiceMuted ? { src: voiceSrc, volume: voiceVolume, offsetSec: voiceOffsetSec, duck: duckMusic, duckAmount } : null
         },
         captions: captions.length ? { cues: captions, style: captionStyle, offsetSec: voiceOffsetSec } : undefined,
         layers: layers.length ? layers : undefined,
@@ -852,9 +864,9 @@ export function App(): JSX.Element {
           sfxVolume,
           bgmVolume,
           // The clips as they really play (never past the end of their files)
-          musicClips: exportSound.music ? store().musicClips.map((c) => fitMusicClip(c, fps)) : [],
+          musicClips: exportSound.music && !musicMuted ? store().musicClips.map((c) => fitMusicClip(c, fps)) : [],
           bgmFadeOut,
-          voice: voiceSrc && exportSound.voice ? { src: voiceSrc, volume: voiceVolume, offsetSec: voiceOffsetSec, duck: duckMusic, duckAmount } : null,
+          voice: voiceSrc && exportSound.voice && !voiceMuted ? { src: voiceSrc, volume: voiceVolume, offsetSec: voiceOffsetSec, duck: duckMusic, duckAmount } : null,
           targetLufs: exportLevel ? YOUTUBE_LUFS : undefined
         },
         captions: captions.length ? { cues: captions, style: captionStyle, offsetSec: voiceOffsetSec } : undefined,
@@ -932,7 +944,7 @@ export function App(): JSX.Element {
       {
         id: `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
         file: `${target.name}.${FORMAT_INFO[st.format].label.toLowerCase()}`,
-        detail: [`${FORMAT_INFO[st.format].label} ${size}`, job.rangeLabel, st.format === 'gif' ? '' : soundLabel(exportSound, exportHas)].filter(Boolean).join(', '),
+        detail: [`${FORMAT_INFO[st.format].label} ${size}`, job.rangeLabel, st.format === 'gif' ? '' : soundLabel({ ...exportSound, music: exportSound.music && !musicMuted, voice: exportSound.voice && !voiceMuted }, exportHas)].filter(Boolean).join(', '),
         job,
         target,
         status: 'waiting'
@@ -1169,6 +1181,15 @@ export function App(): JSX.Element {
     }
     // Every dropped audio file becomes a music clip (in file-name order)
     const audio = paths.filter((p) => AUDIO_EXT.test(p)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    // A recording dropped on the empty Voice row of the timeline is the voiceover, not a song
+    let asVoice = 0
+    if (audio.length && !store().voiceSrc && document.elementsFromPoint(e.clientX, e.clientY).some((el) => el.closest('[data-drop="voice"]'))) {
+      const voiceFile = audio.shift() as string
+      asVoice = 1
+      setVoicePath(voiceFile)
+      store().setVoiceSrc(pathToMediaUrl(voiceFile))
+      setNotice({ kind: 'info', text: `${basename(voiceFile)} is the voiceover.` })
+    }
     if (audio.length) void addMusicFiles(audio.map((p) => ({ filePath: p, mediaUrl: pathToMediaUrl(p) })))
     if (media.length) {
       // One media file onto a selected scene slide replaces its background; otherwise add slides
@@ -1179,7 +1200,7 @@ export function App(): JSX.Element {
         store().insertSlides(buildSlideshow(media.map(pathToMediaUrl), fps))
       }
     }
-    const used = audio.length + (subtitle ? 1 : 0) + media.length
+    const used = audio.length + asVoice + (subtitle ? 1 : 0) + media.length
     if (!used) setNotice({ kind: 'warn', text: 'Drop images, videos, audio, subtitles (.srt/.vtt) or a project (.json) file.' })
   }
 
@@ -1899,6 +1920,7 @@ export function App(): JSX.Element {
           sound={exportSound}
           setSound={setExportSound}
           has={exportHas}
+          muted={{ music: musicMuted, voice: voiceMuted }}
           shape={exportShape}
           setShape={setExportShape}
           level={exportLevel}
@@ -2002,6 +2024,8 @@ function sanitizeDoc(
     bpmOffsetSec: num(d.bpmOffsetSec, 0, 86400, 0),
     voicePath: typeof d.voicePath === 'string' && d.voicePath ? d.voicePath : null,
     voiceVolume: num(d.voiceVolume, 0, 2, 1),
+    musicMuted: d.musicMuted === true,
+    voiceMuted: d.voiceMuted === true,
     voiceOffsetSec: num(d.voiceOffsetSec, -86400, 86400, 0),
     duckMusic: d.duckMusic ?? true,
     duckAmount: num(d.duckAmount, 0, 1, 0.3),

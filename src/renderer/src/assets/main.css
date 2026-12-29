@@ -310,6 +310,30 @@ button {
   min-width: 38px;
   text-align: right;
 }
+/* The number beside a slider: click it to type an exact value */
+button.num-type {
+  background: none;
+  border: 0;
+  padding: 1px 2px;
+  margin: 0 -2px 0 0;
+  border-radius: 3px;
+  font-family: inherit;
+  cursor: text;
+}
+button.num-type:hover,
+button.num-type:focus-visible {
+  background: var(--bg-3);
+  color: var(--text);
+  outline: none;
+}
+input.num-input {
+  width: 46px;
+  flex: none;
+  height: 20px;
+  padding: 0 3px;
+  font-size: 11px;
+  font-family: inherit;
+}
 .hint {
   font-size: 11px;
   color: var(--text-3);
@@ -552,3 +576,39 @@ button {
   color: var(--text);
 }
 
+
+/* A lane with nothing on it yet: a quiet row that says what goes there */
+.empty-lane {
+  flex: none;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 11px;
+  color: var(--text-3);
+  border-top: 1px dashed var(--line);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  position: sticky;
+  left: 0;
+}
+.empty-lane:hover,
+.empty-lane:focus-visible {
+  color: var(--text-2);
+  background: var(--bg-1);
+  outline: none;
+}
+
+/* A font's sample on its tile, in its own face */
+.tile-font {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+}

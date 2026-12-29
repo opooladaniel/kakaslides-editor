@@ -379,11 +379,20 @@ what happened.
 
 Timeline: drag a slide's right edge to trim it (snaps to beats), drag slides to reorder, drag on
 the ruler or waveform to scrub, and use Zoom for frame-level work. Each lane is named at its left
-edge; click a name to open its panel, and use the speaker beside Music or Voice to silence it while
-you edit (exports are not affected). Drag across an empty part of the Layers row to select every
+edge; click a name to open its panel. The Music and Voice rows are always there: while one is empty
+it says what to drop on it, and a recording dropped on the empty Voice row becomes the voiceover.
+The speaker beside Music or Voice switches that lane off: it is silent while you edit **and left out
+of exports**, the choice is saved with the project, and the Export page shows it (with a button to
+switch the lane back on). Drag across an empty part of the Layers row to select every
 slide under the band (`Shift` adds to the selection), then `Delete` removes them in one step.
-Right-click a slide for split, trim, copy, paste, duplicate and delete. Double-click a slider in the
-panels to put it back to its usual value. Yellow wedges show transitions,
+Right-click anything on the timeline for a menu: a slide (split, trim, copy, paste, duplicate,
+delete), a layer (copy, cut, paste, duplicate, bring forward, send backward, delete), a music clip
+(split, crossfade, copy, cut, paste, duplicate, delete), a marker (go to, rename, delete) or empty
+timeline (paste, add a marker there, move the playhead there, select the slides after the playhead,
+fit the video). `Ctrl+C`, `Ctrl+X`, `Ctrl+V` and `Ctrl+D` work on the selected layer or music clip
+as they do on slides; a pasted layer or clip starts at the playhead. Double-click a slide to type
+its words. Double-click a slider in the panels to put it back to its usual value, and click the
+number beside a slider to type an exact one (`↑` and `↓` change it a step at a time). Yellow wedges show transitions,
 ✦ marks a text animation, ⤢ a camera move, ▶ a video background.
 
 If the app closes with unsaved work (a crash, or "Discard changes"), the next launch offers to

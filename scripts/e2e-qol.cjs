@@ -76,7 +76,10 @@ app.on('browser-window-created', (_e, win) => {
       // ---- Track headers ----
       const heads = async () => js(`return [...document.querySelectorAll('[data-track-header]')].map((h) => { const r = h.getBoundingClientRect(); const l = document.querySelector('[data-lane="' + h.dataset.trackHeader + '"]').getBoundingClientRect(); return [h.dataset.trackHeader, Math.round(r.left), Math.abs(r.top - l.top) < 2.5 && Math.abs(r.height - l.height) < 2.5, r.right <= l.left + 1, h.textContent.trim()] })`)
       let h = await heads()
-      check(JSON.stringify(h.map((x) => x[0])) === '["layers","slides"]', `a project with slides only shows two track headers: ${h.map((x) => x[4]).join(', ')}`)
+      check(JSON.stringify(h.map((x) => x[0])) === '["layers","slides","music","voice"]', `a project with slides only still shows its four lanes: ${h.map((x) => x[4]).join(', ')}`)
+      const emptyRows = await js(`return ['music', 'voice'].map((l) => { const el = document.querySelector('[data-testid=empty-lane-' + l + ']'); return el ? el.textContent : null })`)
+      check(/Drop a song/.test(emptyRows[0] || '') && /Drop a recording/.test(emptyRows[1] || ''), 'the empty Music and Voice rows say what to drop on them')
+      check((await js(`return document.querySelectorAll('[data-testid=mute-music],[data-testid=mute-voice]').length`)) === 0, 'an empty lane has no speaker to switch off')
       check(h.every((x) => x[2] && x[3]), 'each header is level with its lane and sits to the left of it')
       const hint = await js(`return document.querySelector('[data-testid=layer-lane]')?.textContent ?? null`)
       check(Boolean(hint && /select slides/i.test(hint)), `the empty Layers row says what it is for ("${hint}")`)
@@ -131,6 +134,74 @@ app.on('browser-window-created', (_e, win) => {
       await js(`document.querySelector('[data-testid=mute-music]').click(); await new Promise((r) => setTimeout(r, 150))`)
       const again = await musicVolume()
       check(again[0] === loud[0], `and a second click brings it back (${again[0]})`)
+
+      // ---- Right-click a music clip, a layer, a marker and empty timeline ----
+      const menuOf = async (selector, dx) => {
+        const box = await js(`const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]`)
+        const x = Math.round(box[0] + (dx ?? box[2] / 2)), y = Math.round(box[1] + box[3] / 2)
+        mouse('mouseMove', x, y)
+        mouse('mouseDown', x, y, { button: 'right', clickCount: 1 })
+        mouse('mouseUp', x, y, { button: 'right', clickCount: 1 })
+        await sleep(300)
+        return js(`const m = document.querySelector('[data-testid=context-menu]'); return m ? [...m.querySelectorAll('[role=menuitem]')].map((b) => b.textContent) : null`)
+      }
+      const pickMenu = (id) => js(`document.querySelector('[data-testid=context-menu] [data-testid=${id}]').click(); await new Promise((r) => setTimeout(r, 200))`)
+      const S2 = 'window.__kaka.useEditorStore.getState()'
+      let entries = await menuOf('[data-music-clip]')
+      check(Boolean(entries && entries.some((t) => /Split at the playhead/.test(t)) && entries.some((t) => /Crossfade/.test(t)) && entries.some((t) => /Duplicate/.test(t))), `right-clicking a music clip opens its menu (${entries ? entries.length : 0} entries)`)
+      await pickMenu('menu-duplicate')
+      let clips = await js(`return ${S2}.musicClips.map((c) => [c.start, c.duration])`)
+      check(clips.length === 2 && clips[1][0] === clips[0][0] + clips[0][1], `Duplicate puts a second copy straight after the first (${JSON.stringify(clips)})`)
+      await js(`${S2}.undo()`)
+      await js(`const st = ${S2}; st.selectMusicClip(st.musicClips[0].id); st.setCurrentFrame(30)`)
+      await key('c', ['control'])
+      await key('v', ['control'])
+      clips = await js(`return ${S2}.musicClips.map((c) => c.start)`)
+      check(clips.length === 2 && clips.includes(30), `Ctrl+C then Ctrl+V on a music clip pastes it at the playhead (${clips})`)
+      await js(`${S2}.undo()`)
+
+      await js(`const st = ${S2}; st.setLayers([{ id: 'qt', kind: 'text', start: 10, duration: 40, x: 0.5, y: 0.5, scale: 1, rotation: 0, opacity: 1, text: 'Layer' }], { resetHistory: false }); await new Promise((r) => setTimeout(r, 300))`)
+      entries = await menuOf('[data-layer-clip]')
+      check(Boolean(entries && entries.some((t) => /Bring forward/.test(t)) && entries.some((t) => /Copy/.test(t))), `right-clicking a layer opens its menu (${entries ? entries.length : 0} entries)`)
+      await pickMenu('menu-copy')
+      await js(`${S2}.setCurrentFrame(60)`)
+      await key('v', ['control'])
+      let layers = await js(`return ${S2}.layers.map((l) => [l.start, l.text, l.id === ${S2}.selectedLayerId])`)
+      check(layers.length === 2 && layers.some((l) => l[0] === 60 && l[1] === 'Layer' && l[2]), `Copy from the menu, then Ctrl+V, pastes the layer at the playhead and selects it (${JSON.stringify(layers)})`)
+      await key('d', ['control'])
+      check((await js(`return ${S2}.layers.length`)) === 3 && (await js(`return ${S2}.slides.length`)) === 8, 'Ctrl+D with a layer selected duplicates the layer, not a slide')
+      await js(`const st = ${S2}; st.setLayers([], { resetHistory: false }); st.selectSlide('a')`)
+      await key('c', ['control'])
+      await key('v', ['control'])
+      check((await js(`return ${S2}.slides.length`)) === 9 && (await js(`return ${S2}.layers.length`)) === 0, 'after copying a slide, Ctrl+V pastes the slide again (what was copied last)')
+      await js(`${S2}.undo(); ${S2}.selectSlide('a')`)
+
+      await js(`${S2}.addMarker(45, 'Here'); await new Promise((r) => setTimeout(r, 300))`)
+      entries = await menuOf('[data-marker]', 4)
+      check(Boolean(entries && entries.some((t) => /Delete the marker/.test(t))), `right-clicking a marker opens its menu (${entries ? entries.join(' / ') : 'none'})`)
+      await pickMenu('menu-delete')
+      check((await js(`return ${S2}.markers.length`)) === 0, 'Delete the marker removes it')
+      entries = await menuOf('[data-testid=layer-lane]', 300)
+      check(Boolean(entries && entries.some((t) => /Add a marker here/.test(t)) && entries.some((t) => /Select the slides after the playhead/.test(t))), `right-clicking empty timeline opens a menu (${entries ? entries.length : 0} entries)`)
+      await pickMenu('menu-add-marker')
+      const made = await js(`return ${S2}.markers.map((m) => m.frame)`)
+      check(made.length === 1 && made[0] > 0, `Add a marker here puts one under the mouse (frame ${made[0]})`)
+      await js(`const st = ${S2}; st.setMarkers([], { resetHistory: false }); st.selectSlide('a'); st.setCurrentFrame(0)`)
+
+      // ---- Double-click a slide to type its words ----
+      {
+        const box = await js(`const r = document.querySelector('[data-slide-clip="1"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]`)
+        const x = Math.round(box[0]), y = Math.round(box[1])
+        await js(`document.querySelector('[data-tab=look]').click(); await new Promise((r) => setTimeout(r, 200))`)
+        for (const n of [1, 2]) {
+          mouse('mouseDown', x, y, { button: 'left', clickCount: n })
+          mouse('mouseUp', x, y, { button: 'left', clickCount: n })
+        }
+        await sleep(400)
+        const focus = await js(`const a = document.activeElement; return [a && a.tagName, a && a.hasAttribute('data-slide-text'), ${S2}.selectedSlideId, a && a.value]`)
+        check(focus[0] === 'TEXTAREA' && focus[1] && focus[2] === 'b', `double-clicking a slide opens the Text tab with the cursor in its words (${focus})`)
+        await js(`document.activeElement.blur(); ${S2}.selectSlide('a')`)
+      }
       await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide('a'); st.setCurrentFrame(0)`)
       await sleep(300)
 
@@ -248,6 +319,45 @@ app.on('browser-window-created', (_e, win) => {
         await new Promise((r) => setTimeout(r, 200))
         return window.__kaka.useEditorStore.getState().slides[0].fontSizeScale`)
       check(back === 1, `double-clicking the text Size slider puts it back to 1.00× (${back})`)
+
+      // ---- The number beside a slider can be typed ----
+      {
+        const at = await js(`const b = document.querySelector('input[type=range][aria-label="Size"]').parentElement.querySelector('button.num-type'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.textContent]`)
+        check(Boolean(at) && at[2] === '1.00×', `the Size number is a button showing ${at ? at[2] : 'nothing'}`)
+        mouse('mouseDown', at[0], at[1], { button: 'left', clickCount: 1 })
+        mouse('mouseUp', at[0], at[1], { button: 'left', clickCount: 1 })
+        await sleep(250)
+        const editing = await js(`const a = document.activeElement; return [a.tagName, a.className, a.value]`)
+        const typeText = async (text) => { for (const ch of text) { win.webContents.sendInputEvent({ type: 'char', keyCode: ch }); await sleep(40) } }
+        await typeText('1.7') // the box opens with its number selected, so typing replaces it
+        await key('Enter')
+        await sleep(200)
+        const typed = await js(`return window.__kaka.useEditorStore.getState().slides[0].fontSizeScale`)
+        check(editing[0] === 'INPUT' && editing[2] === '1' && typed === 1.7, `clicking it opens a box holding "${editing[2]}"; typing 1.7 and Enter sets the size to ${typed}`)
+        mouse('mouseDown', at[0], at[1], { button: 'left', clickCount: 1 })
+        mouse('mouseUp', at[0], at[1], { button: 'left', clickCount: 1 })
+        await sleep(250)
+        await typeText('99')
+        await key('Enter')
+        await sleep(200)
+        const capped = await js(`return window.__kaka.useEditorStore.getState().slides[0].fontSizeScale`)
+        check(capped === 3, `a number past the end of the slider stops at its end (99 gives ${capped})`)
+        await js(`const st = window.__kaka.useEditorStore.getState(); st.updateSlide(st.slides[0].id, { fontSizeScale: undefined })`)
+      }
+
+      // ---- Fonts are tiles in their own face; short lists are side by side ----
+      {
+        const fonts = await js(`const g = document.querySelector('[data-testid=font-tiles]'); if (!g) return null
+          const tiles = [...g.querySelectorAll('[role=radio]')]
+          return { n: tiles.length, faces: new Set(tiles.map((t) => getComputedStyle(t.querySelector('.tile-font')).fontFamily)).size, on: g.querySelector('[aria-checked=true]')?.dataset.choice }`)
+        check(Boolean(fonts) && fonts.n === 9 && fonts.faces === 9 && fonts.on === 'mincho', `the Text tab shows the nine fonts as tiles, each in its own face (${JSON.stringify(fonts)})`)
+        await js(`document.querySelector('[data-testid=font-tiles] [data-choice=gothic]').click(); await new Promise((r) => setTimeout(r, 200))`)
+        check((await js(`return window.__kaka.useEditorStore.getState().slides[0].font`)) === 'gothic', 'choosing a font tile sets the slide\'s font')
+        await js(`const st = window.__kaka.useEditorStore.getState(); st.updateSlide(st.slides[0].id, { font: undefined, vignette: true }); document.querySelector('[data-tab=look]').click(); await new Promise((r) => setTimeout(r, 300))`)
+        const seg = await js(`const g = document.querySelector('[data-testid=vignette-seg]'); if (!g) return null; g.querySelector('[data-choice=large]').click(); await new Promise((r) => setTimeout(r, 200)); return [g.querySelectorAll('[role=radio]').length, window.__kaka.useEditorStore.getState().slides[0].vignetteSize]`)
+        check(Boolean(seg) && seg[0] === 3 && seg[1] === 'large', `Vignette strength is three choices side by side (${seg})`)
+        await js(`const st = window.__kaka.useEditorStore.getState(); st.updateSlide(st.slides[0].id, { vignette: undefined, vignetteSize: undefined }); document.querySelector('[data-tab=text]').click(); await new Promise((r) => setTimeout(r, 200))`)
+      }
 
       // The inspector's Motion & sound tab: every choice is a tile in view, not a line in a drop-down
       await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide(st.slides[1].id); await new Promise((r) => setTimeout(r, 200))

@@ -47,6 +47,8 @@ interface Props {
   setSound: Dispatch<SetStateAction<ExportSound>>
   /** What the project has: a sound it does not have cannot be ticked */
   has: ExportSound
+  /** Lanes switched off on the timeline: they are left out whatever is ticked here */
+  muted: { music: boolean; voice: boolean }
   /** Graphics-card encoders that work here; null while they are being checked */
   hwEncoders: string[] | null
   /** Seconds the voiceover runs past the end of the video (0 = it fits) */
@@ -155,7 +157,7 @@ export function ExportPage(p: Props): JSX.Element {
   const takes = estimateSeconds(out.width * out.height * outFrames, p.speeds && typeof p.speeds === 'object' ? (p.speeds as Record<string, unknown>)[speedKey] : undefined)
   const quiet = settings.format === 'gif' ? '' : soundLabel(p.sound, p.has)
   // The music against the voice, measured (only when both are going into the file)
-  const mix = useMixLevels(settings.format !== 'gif' && p.has.voice && p.has.music && p.sound.voice && p.sound.music)
+  const mix = useMixLevels(settings.format !== 'gif' && p.has.voice && p.has.music && p.sound.voice && p.sound.music && !p.muted.voice && !p.muted.music)
   const bgmVolume = useEditorStore((s) => s.bgmVolume)
   const lengthSec = frames / fps
   const outFps = settings.format === 'gif' ? (settings.gifOptimize ? Math.min(15, fps) : fps) : fps
@@ -447,19 +449,30 @@ export function ExportPage(p: Props): JSX.Element {
                   ['music', 'Music', 'This project has no music'],
                   ['sfx', 'Sound effects', 'No slide has a sound effect, or they are switched off']
                 ] as const
-              ).map(([k, label, none]) => (
-                <label key={k} className="check" style={p.has[k] ? undefined : styles.off} title={p.has[k] ? undefined : none}>
-                  <input
-                    type="checkbox"
-                    checked={p.has[k] && p.sound[k]}
-                    disabled={!p.has[k]}
-                    onChange={(e) => p.setSound((cur) => ({ ...cur, [k]: e.target.checked }))}
-                    data-testid={`export-sound-${k}`}
-                  />
-                  {label}
-                  {!p.has[k] && <span style={styles.none}>none in this project</span>}
-                </label>
-              ))}
+              ).map(([k, label, none]) => {
+                const off = k !== 'sfx' && p.muted[k] && p.has[k]
+                return (
+                  <label key={k} className="check" style={p.has[k] && !off ? undefined : styles.off} title={off ? `The ${label.toLowerCase()} is switched off on the timeline` : p.has[k] ? undefined : none}>
+                    <input
+                      type="checkbox"
+                      checked={p.has[k] && p.sound[k] && !off}
+                      disabled={!p.has[k] || off}
+                      onChange={(e) => p.setSound((cur) => ({ ...cur, [k]: e.target.checked }))}
+                      data-testid={`export-sound-${k}`}
+                    />
+                    {label}
+                    {!p.has[k] && <span style={styles.none}>none in this project</span>}
+                    {off && (
+                      <>
+                        <span style={styles.none}>switched off on the timeline</span>
+                        <button className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => useEditorStore.getState().toggleLaneMute(k)} data-testid={`export-unmute-${k}`}>
+                          Switch on
+                        </button>
+                      </>
+                    )}
+                  </label>
+                )
+              })}
               {mix.state === 'measuring' && <span className="hint" data-testid="mix-check">Checking the music against your voice…</span>}
               {mix.state === 'done' && mix.gapDb !== null && mix.gapDb < MUSIC_TOO_CLOSE_DB && (
                 <span style={styles.warn} data-testid="mix-check">
