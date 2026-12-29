@@ -41,8 +41,11 @@ the Dec 21 review turned up, except what is listed under "Still open".
   cards, looks and sounds.
 - **Editor quality of life, batch 1**: track headers at the left of the timeline, drag across empty
   timeline to select slides, a right-click menu on slides, copy and paste, and the keys other editors use
-  (Q and W, Ctrl+B, = - 0, N, Up and Down). Next: the inspector rebuilt around tiles that show each
-  choice, mute saved with the project, and selection and menus for layer and music clips.
+  (Q and W, Ctrl+B, = - 0, N, Up and Down).
+- **Inspector, Motion & sound tab**: transitions, text animations, camera moves and sounds are tiles in
+  view; a transition tile plays when pointed at, a sound plays when chosen, and each group has a Reset.
+  Next: the same for the Text and Look tabs, typed numbers beside sliders, mute saved with the project,
+  and selection and menus for layer and music clips.
 
 ## Done in 2.13.5 (Dec 27, 2026): fixes
 
