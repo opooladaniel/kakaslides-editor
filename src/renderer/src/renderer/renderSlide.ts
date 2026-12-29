@@ -1,3 +1,4 @@
+import { fantasyComposite } from './fantasyTransitions'
 import {
   BlendMode,
   FontChoice,
@@ -1791,7 +1792,7 @@ function composite(
       break
     }
     default:
-      ctx.drawImage(cur, 0, 0)
+      if (!fantasyComposite(ctx, type, p, prev, cur, seed, frame)) ctx.drawImage(cur, 0, 0)
   }
   ctx.restore()
 }

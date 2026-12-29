@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Cultivation pack, part one.** Five motion graphics in a new **Cultivation** group (Add → Motion
+  graphics): heavenly tribulation, breakthrough beam, formation array, flying swords and qi aura. Six
+  transitions: sword slash, ink bleed, lightning strike, mist, formation circle and talisman burn
+  (`tr:slash`, `ink`, `lightning`, `mist`, `formation`, `burn` in a script).
+- **Everyday** motion graphics for quiet scenes: falling petals, falling leaves, rain, snow, fireflies,
+  sky lanterns, steam and sunbeams.
 - **Themes.** File menu → Theme: **Dark** (as before, and still the default), **Light** (neutral greys,
   near-black for selection) and **Rose** (off-white panels around a lavender stage, with violet for whatever is switched on). A theme colours the app around
   your slides only: the preview, the thumbnails and exported videos are the same in all three. The choice is

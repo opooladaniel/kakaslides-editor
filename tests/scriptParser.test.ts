@@ -239,3 +239,11 @@ test('an edit in Script mode keeps what the script cannot write: ids, card data 
   assert.equal(next[2].sfxSrc, undefined)
 })
 
+test('the fantasy transitions can be written in a script', () => {
+  for (const tr of ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn']) {
+    const { slides, warnings } = parseScriptToSlides(`[BLACK | tr:${tr}/12f] x`)
+    assert.deepEqual(warnings, [], tr)
+    assert.equal(slides[0].transition, tr)
+    assert.equal(slides[0].transitionFrames, 12)
+  }
+})

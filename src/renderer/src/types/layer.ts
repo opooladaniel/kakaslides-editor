@@ -115,10 +115,23 @@ export type MotionFx =
   | 'shards'
   | 'dark-orbs'
   | 'glint'
+  | 'tribulation'
+  | 'breakthrough'
+  | 'formation'
+  | 'swords'
+  | 'aura'
+  | 'petals'
+  | 'leaves'
+  | 'rain'
+  | 'snow'
+  | 'fireflies'
+  | 'lanterns'
+  | 'steam'
+  | 'sunbeams'
 
 export interface MotionPreset {
   label: string
-  group: 'Particles' | 'Energy' | 'Space' | 'Destruction' | 'Diagrams'
+  group: 'Particles' | 'Energy' | 'Space' | 'Destruction' | 'Diagrams' | 'Cultivation' | 'Everyday'
   /** One-line description for the menu */
   hint: string
   color: string
@@ -165,6 +178,19 @@ export const MOTION_PRESETS: Record<MotionFx, MotionPreset> = {
   shards: { label: 'Floating shards', group: 'Destruction', hint: 'Black glass shards drifting and turning in the air', color: '#0A0508', color2: '#E5322B', size: 0.5, amount: 0.5, seconds: 4 },
   'dark-orbs': { label: 'Black fire orbs', group: 'Destruction', hint: 'Orbs of nothing with flaming rims, floating around the centre', color: '#FF2E55', color2: '#FFC2D0', size: 0.42, amount: 0.5, value: 3, valueLabel: 'Orbs', seconds: 4 },
   glint: { label: 'Eye glint', group: 'Energy', hint: 'A cold flare in an eye (place it on the eye)', color: '#CFF6FF', size: 0.06, amount: 0.5, seconds: 3 },
+  tribulation: { label: 'Heavenly tribulation', group: 'Cultivation', hint: 'Black clouds along the top and lightning striking down; Amount sets how often', color: '#D9C2FF', color2: '#1B1230', size: 0.4, amount: 0.5, fullFrame: true, seconds: 5 },
+  breakthrough: { label: 'Breakthrough beam', group: 'Cultivation', hint: 'A pillar of light rising from a point, with rings spreading at its foot', color: '#FFD98A', color2: '#FFF7E0', size: 0.3, amount: 0.5, seconds: 4 },
+  formation: { label: 'Formation array', group: 'Cultivation', hint: 'A circle of trigrams that draws itself and turns; Tilt lays it flat on the ground', color: '#8AF0FF', color2: '#FFE9A8', size: 0.36, amount: 0.5, valueLabel: 'Tilt (0 faces you, 100 lies flat)', value: 60, seconds: 5 },
+  swords: { label: 'Flying swords', group: 'Cultivation', hint: 'Swords circle a point, then turn and launch; Amount sets how many', color: '#CFE9FF', color2: '#6FB7FF', size: 0.3, amount: 0.4, seconds: 4 },
+  aura: { label: 'Qi aura', group: 'Cultivation', hint: 'A flickering aura rising around a standing figure', color: '#FFC94D', color2: '#FF7A2F', size: 0.32, amount: 0.5, seconds: 4 },
+  petals: { label: 'Falling petals', group: 'Everyday', hint: 'Plum blossom petals tumbling down across the frame', color: '#F7B7C9', color2: '#FFFFFF', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
+  leaves: { label: 'Falling leaves', group: 'Everyday', hint: 'Autumn leaves tumbling down across the frame', color: '#E07A2F', color2: '#F2C14E', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
+  rain: { label: 'Rain', group: 'Everyday', hint: 'Slanting rain over the whole frame; Amount sets how heavy', color: '#C9DDEC', size: 0.4, amount: 0.5, fullFrame: true, seconds: 5 },
+  snow: { label: 'Snow', group: 'Everyday', hint: 'Soft snow drifting down; Amount sets how heavy', color: '#FFFFFF', size: 0.4, amount: 0.5, fullFrame: true, seconds: 5 },
+  fireflies: { label: 'Fireflies', group: 'Everyday', hint: 'Small lights wandering and blinking, for night scenes', color: '#E8FF8A', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
+  lanterns: { label: 'Sky lanterns', group: 'Everyday', hint: 'Paper lanterns rising slowly into the sky', color: '#FFB45A', color2: '#E0562B', size: 0.4, amount: 0.4, fullFrame: true, seconds: 6 },
+  steam: { label: 'Steam', group: 'Everyday', hint: 'Steam curling up from a point: a cup of tea, a bowl, a bath', color: '#FFFFFF', size: 0.16, amount: 0.5, seconds: 4 },
+  sunbeams: { label: 'Sunbeams', group: 'Everyday', hint: 'Shafts of light from the upper left with dust turning in them', color: '#FFE9B8', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
   counter: { label: 'Counter', group: 'Diagrams', hint: 'A big number counting up, with a label', color: '#FFFFFF', color2: '#E5322B', size: 0.22, amount: 0.5, text: 'years', value: 300, valueLabel: 'Count to', seconds: 3 }
 }
 export const MOTION_FX = Object.keys(MOTION_PRESETS) as MotionFx[]

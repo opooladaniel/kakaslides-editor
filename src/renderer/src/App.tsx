@@ -1729,7 +1729,7 @@ export function App(): JSX.Element {
               <div style={{ ...styles.flyout, width: 420 }} data-menu data-testid="motion-presets">
                 <span className="panel-title">Motion graphics</span>
                 <span className="hint" style={{ marginTop: -4 }}>Added at the playhead, on the layer row.</span>
-                {(['Particles', 'Energy', 'Space', 'Destruction', 'Diagrams'] as const).map((g) => (
+                {(['Particles', 'Energy', 'Space', 'Destruction', 'Cultivation', 'Everyday', 'Diagrams'] as const).map((g) => (
                   <div key={g}>
                     <span className="group-label" style={{ display: 'block', margin: '6px 0 2px' }}>{g}</span>
                     <div style={styles.flyoutGrid}>
