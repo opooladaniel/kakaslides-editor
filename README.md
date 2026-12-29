@@ -20,6 +20,8 @@ Built in for cultivation and fantasy web-novel videos:
 - **5 cards:** technique, breakthrough, versus, sect emblem, map with a route.
 - **6 sounds:** gong, temple bell, sword unsheathe, thunder, wind chimes, string pluck.
 
+**[Watch the 43-second trailer](https://github.com/opooladaniel/kakaslides-editor/releases/download/v2.14.0/Cultivation-Pack-Trailer.mp4)** (made in the app).
+
 Also in 2.14: Light and Rose themes, named lanes on the timeline, right-click menus, drag to select, and numbers you can type beside every slider. See the [changelog](CHANGELOG.md).
 
 ## Highlights
