@@ -240,10 +240,38 @@ test('an edit in Script mode keeps what the script cannot write: ids, card data 
 })
 
 test('the fantasy transitions can be written in a script', () => {
-  for (const tr of ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn']) {
+  for (const tr of ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn', 'shockwave', 'scroll', 'shatter', 'petals']) {
     const { slides, warnings } = parseScriptToSlides(`[BLACK | tr:${tr}/12f] x`)
     assert.deepEqual(warnings, [], tr)
     assert.equal(slides[0].transition, tr)
     assert.equal(slides[0].transitionFrames, 12)
   }
+})
+
+test('the cultivation text animations, camera moves and looks can be written in a script and come back out', () => {
+  for (const anim of ['brush', 'stamp', 'ember', 'shimmer', 'pulse']) {
+    const { slides, warnings } = parseScriptToSlides(`[BLACK | anim:${anim}/20f] x`)
+    assert.deepEqual(warnings, [], anim)
+    assert.equal(slides[0].animation, anim)
+    assert.equal(slides[0].animationFrames, 20)
+  }
+  for (const cam of ['slam', 'descent']) {
+    const { slides, warnings } = parseScriptToSlides(`[SCENE | cam:${cam}] x`)
+    assert.deepEqual(warnings, [], cam)
+    assert.equal(slides[0].camera, cam)
+  }
+  const { slides, warnings } = parseScriptToSlides('[BLACK | 2s | inkwash | scrollborder | goldleaf] The *Golden Core* forms')
+  assert.deepEqual(warnings, [])
+  assert.equal(slides[0].inkWash && slides[0].scrollBorder && slides[0].goldLeaf, true)
+  const written = serializeSlidesToScript(slides)
+  assert.match(written, /inkwash/)
+  assert.match(written, /scrollborder/)
+  assert.match(written, /goldleaf/)
+  const again = parseScriptToSlides(written).slides[0]
+  assert.equal(again.inkWash && again.scrollBorder && again.goldLeaf, true)
+  // off by default, and not kept as `false`
+  const plain = normalizeSlides([{ id: 'a', preset: 'black', durationFrames: 30, text: 'x', inkWash: false, scrollBorder: 'yes', goldLeaf: 0 }])[0]
+  assert.equal(plain.inkWash, undefined)
+  assert.equal(plain.scrollBorder, undefined)
+  assert.equal(plain.goldLeaf, undefined)
 })

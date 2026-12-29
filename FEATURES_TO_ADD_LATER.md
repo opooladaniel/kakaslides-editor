@@ -37,8 +37,14 @@ the Dec 21 review turned up, except what is listed under "Still open".
 - **Cultivation pack, part one**: motion graphics for heavenly tribulation, breakthrough beam, formation
   array, flying swords and qi aura; an Everyday group (petals, leaves, rain, snow, fireflies, sky lanterns,
   steam, sunbeams); and six transitions (sword slash, ink bleed, lightning strike, mist, formation circle,
-  talisman burn). Still to do: four transitions, eight motion graphics, text animations, camera moves,
-  cards, looks and sounds.
+  talisman burn).
+- **Cultivation pack, part two**: ten more motion graphics (sword-qi crescents, golden core, talisman
+  flurry, lotus bloom, ink splash, spirit dragon, rising spirit qi, domain, sect emblem, map with a
+  route), four transitions (qi shockwave, scroll unroll, mirror shatter, petal storm), five text
+  animations (brush on, seal stamp, burn in, jade shimmer, qi pulse), two camera moves (impact zoom,
+  heavenly descent), three looks (ink wash, scroll border, gold leaf) and five cards (technique,
+  breakthrough, versus, sect emblem, map with a route). Still to do: the six sounds (gong, temple bell,
+  guqin pluck, sword unsheathe, thunder, wind chimes), which need CC0 recordings.
 - **Editor quality of life, batch 1**: track headers at the left of the timeline, drag across empty
   timeline to select slides, a right-click menu on slides, copy and paste, and the keys other editors use
   (Q and W, Ctrl+B, = - 0, N, Up and Down).
@@ -152,7 +158,7 @@ drawer, resizable panels (2.10.0); chaos test and its 8 fixes (2.10.1).
 
 ## How it is tested
 
-- Unit tests: 213.
+- Unit tests: 215.
 - 23 end-to-end suites that drive the real UI and check the output files: export, captions, narration,
   transparent, cards, batch, queue, hwfallback, panels, extras, crashlog, music, brand, listen, exportui,
   files, startup, tempo, clips, held, themes, qol, effects. All but the listening test run on two fresh Windows machines on every push.

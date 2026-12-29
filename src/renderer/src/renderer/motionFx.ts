@@ -7,7 +7,7 @@
  */
 import { MOTION_PRESETS, MotionFx, OverlayLayer, LayerTransform } from '../types/layer'
 import { Drawer, MotionContext, clamp01, easeInOut, easeOut, glow, lerp, mix, rgb, rgba, rnd } from './motionKit'
-import { aura, breakthrough, formation, swords, tribulation } from './motionCultivation'
+import { aura, breakthrough, core, crescents, domain, dragon, emblem, formation, inksplash, lotus, qi, route, swords, talismans, tribulation } from './motionCultivation'
 import { fireflies, lanterns, leaves, petals, rain, snow, steam, sunbeams } from './motionEveryday'
 
 /** True if the preset draws over the whole frame (position and size don't apply) */
@@ -1063,6 +1063,16 @@ const DRAW: Record<MotionFx, Drawer> = {
   formation,
   swords,
   aura,
+  crescents,
+  core,
+  talismans,
+  lotus,
+  inksplash,
+  dragon,
+  qi,
+  domain,
+  emblem,
+  route,
   petals,
   leaves,
   rain,

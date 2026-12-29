@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Cultivation pack, part two.** Ten more motion graphics in the Cultivation group: sword-qi crescents,
+  golden core, talisman flurry, lotus bloom, ink splash, spirit dragon, rising spirit qi, domain (drains
+  the colour outside a circle), sect emblem and a paper map with a route that inks itself from place to
+  place. Four transitions: qi shockwave, scroll unroll, mirror shatter, petal storm. Five text animations:
+  brush on, seal stamp, burn in, jade shimmer, qi pulse. Two camera moves: impact zoom and heavenly descent.
+  Three looks on the Look tab: ink wash, scroll border, and gold leaf for *starred* words. Five cards under
+  Templates: technique, breakthrough, versus, sect emblem, map with a route. The six sounds (gong, temple
+  bell, guqin, sword unsheathe, thunder, wind chimes) are not in yet: they need recordings.
+- A template can now bring a motion graphic with it; the slide and the graphic are one undo step.
 - **The Motion & sound tab shows its choices instead of hiding them in drop-downs.** Transitions, text
   animations, camera moves and sounds are tiles. A transition tile shows a small picture drawn by the same
   code that draws it in the video, and plays when you point at it. Choosing a sound plays it. Each group

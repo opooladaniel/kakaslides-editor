@@ -1,10 +1,12 @@
 /*
  * Motion graphics for cultivation and fantasy stories: tribulation lightning, a breakthrough
- * beam, a formation array, flying swords and a qi aura.
+ * beam, a formation array, flying swords, a qi aura, sword-qi crescents, a golden core, talismans,
+ * a lotus, an ink splash, a spirit dragon, rising qi and a domain.
  *
  * Like every motion graphic, each is a pure function of time (see motionFx.ts).
  */
 import { Drawer, clamp01, easeInOut, easeOut, glow, lerp, mix, rgba, rnd } from './motionKit'
+import { falling } from './motionEveryday'
 
 type Rgb = [number, number, number]
 const WHITE: Rgb = [255, 255, 255]
@@ -395,4 +397,485 @@ export const aura: Drawer = (m, base) => {
     const size = R * (0.05 + rnd(seed, i, 5) * 0.07) * (1 - 0.5 * k)
     glow(ctx, mix(m.c1, m.c2, k * 0.9), x, y, size + 3 * u, base * Math.sin(Math.PI * Math.pow(k, 0.7)) * 0.4, 0.6)
   }
+}
+
+/* ---------- sword-qi crescents ---------- */
+
+export const crescents: Drawer = (m, base) => {
+  const { ctx, t, cx, cy, R, W, seed, u } = m
+  const period = lerp(0.9, 0.28, m.amount)
+  const life = 0.85
+  const first = Math.floor((t - life) / period)
+  for (let k = Math.max(0, first); k * period <= t; k++) {
+    const age = t - k * period
+    if (age > life) continue
+    const q = age / life
+    const angle = (rnd(seed, k, 1) - 0.5) * 0.7
+    const r = R * (0.75 + rnd(seed, k, 2) * 0.6) * (0.6 + 0.6 * q)
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate(angle)
+    ctx.translate(easeOut(q) * W * 0.75, 0)
+    ctx.rotate((rnd(seed, k, 3) - 0.5) * 0.5)
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.globalAlpha = clamp01(base * Math.pow(1 - q, 0.7))
+    ctx.shadowColor = rgba(m.c1, 1)
+    ctx.shadowBlur = 26 * u
+    const g = ctx.createLinearGradient(0, 0, r * 0.5, 0)
+    g.addColorStop(0, rgba(m.c1, 0.15))
+    g.addColorStop(1, rgba(m.c2, 1))
+    ctx.fillStyle = g
+    ctx.beginPath() // a crescent bulging the way it flies
+    ctx.moveTo(0, -r)
+    ctx.quadraticCurveTo(r * 0.95, 0, 0, r)
+    ctx.quadraticCurveTo(r * 0.5, 0, 0, -r)
+    ctx.fill()
+    ctx.restore()
+  }
+}
+
+/* ---------- golden core ---------- */
+
+export const core: Drawer = (m, base) => {
+  const { ctx, t, p, cx, cy, R, seed, u } = m
+  const r = R * 0.3 * (1 + 0.05 * Math.sin(t * 6))
+  const crack = clamp01((p - 0.6) / 0.25)
+  const burst = clamp01((p - 0.85) / 0.15)
+  ctx.globalCompositeOperation = 'lighter'
+  glow(ctx, m.c1, cx, cy, R * (1.1 + burst * 2.2), base * (0.45 + burst * 0.55), 0.5)
+
+  // three rings of beads turning round it, each tipped a different way
+  for (let ring = 0; ring < 3; ring++) {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.rotate((ring * Math.PI) / 3 + 0.4)
+    ctx.scale(1, 0.34)
+    ctx.globalAlpha = clamp01(base * 0.7 * (1 - burst))
+    ctx.strokeStyle = rgba(m.c1, 1)
+    ctx.lineWidth = 2 * u
+    ctx.beginPath()
+    ctx.arc(0, 0, R * (0.62 + ring * 0.16), 0, TAU)
+    ctx.stroke()
+    const beads = 3 + Math.round(m.amount * 5)
+    for (let i = 0; i < beads; i++) {
+      const a = t * (1.2 + ring * 0.5) * (ring % 2 ? -1 : 1) + (i / beads) * TAU
+      glow(ctx, m.c2, Math.cos(a) * R * (0.62 + ring * 0.16), Math.sin(a) * R * (0.62 + ring * 0.16), 12 * u, base * (1 - burst), 0.3)
+    }
+    ctx.restore()
+  }
+
+  // the core, then light breaking out of it along cracks, then the burst
+  const g = ctx.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.05, cx, cy, r)
+  g.addColorStop(0, '#ffffff')
+  g.addColorStop(0.45, rgba(m.c2, 1))
+  g.addColorStop(1, rgba(m.c1, 0.85))
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.globalAlpha = clamp01(base * (1 - burst * 0.6))
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.arc(cx, cy, r * (1 + burst * 0.8), 0, TAU)
+  ctx.fill()
+  for (let i = 0; i < 9 && crack > 0; i++) {
+    const a = (i / 9) * TAU + rnd(seed, i, 1) * 0.5
+    const len = r * (0.9 + rnd(seed, i, 2) * 1.3) * crack * (1 + burst * 2.5)
+    strokeBolt(ctx, boltPoints(seed + i, cx, cy, cx + Math.cos(a) * len, cy + Math.sin(a) * len, r * 0.16), m.c2, 2.4 * u, base * crack)
+  }
+  if (burst > 0) {
+    ctx.globalCompositeOperation = 'lighter'
+    glow(ctx, WHITE, cx, cy, R * (0.6 + burst * 3.4), base * Math.sin(Math.PI * burst) * 0.95, 0.6)
+  }
+}
+
+/* ---------- talismans ---------- */
+
+export const talismans: Drawer = (m, base) =>
+  falling(m, base, Math.round(6 + m.amount * 40), 0.06, (ctx, s, i) => {
+    const w = s * 2.3
+    const h = s * 6
+    ctx.fillRect(-w / 2, -h / 2, w, h) // a strip of paper, the colour falling() picked
+    ctx.fillStyle = rgba(m.c2, 1)
+    ctx.fillRect(-w * 0.32, -h * 0.4, w * 0.64, h * 0.05)
+    for (let k = 0; k < 4; k++) ctx.fillRect(-w * (0.08 + rnd(m.seed, i, k) * 0.2), -h * 0.28 + k * h * 0.15, w * (0.25 + rnd(m.seed, i, 10 + k) * 0.3), h * 0.045) // brush marks
+    ctx.fillRect(-w * 0.05, -h * 0.3, w * 0.1, h * 0.62)
+  })
+
+/* ---------- lotus bloom ---------- */
+
+export const lotus: Drawer = (m, base) => {
+  const { ctx, t, cx, cy, R, u } = m
+  const open = easeOut(t / 1.8)
+  ctx.globalCompositeOperation = 'lighter'
+  glow(ctx, m.c1, cx, cy, R * 1.2, base * 0.3 * open, 0.6)
+  ctx.globalCompositeOperation = 'source-over'
+  // three rings of petals; the outer ring opens first and lies flattest
+  for (let layer = 0; layer < 3; layer++) {
+    const mine = clamp01(open * 1.5 - layer * 0.25)
+    const count = 8
+    const len = R * (1 - layer * 0.24) * (0.3 + 0.7 * mine)
+    const wide = len * (0.2 + 0.2 * mine)
+    for (let i = 0; i < count; i++) {
+      ctx.save()
+      ctx.translate(cx, cy)
+      ctx.rotate((i / count) * TAU + layer * (TAU / count / 2) + (1 - mine) * 0.5 + Math.sin(t * 0.8) * 0.02)
+      const g = ctx.createLinearGradient(0, 0, 0, -len)
+      g.addColorStop(0, rgba(m.c2, 1))
+      g.addColorStop(1, rgba(mix(m.c1, m.c2, layer * 0.25), 1))
+      ctx.globalAlpha = clamp01(base * (0.72 + layer * 0.1))
+      ctx.fillStyle = g
+      ctx.strokeStyle = rgba(mix(m.c1, [120, 40, 80], 0.35), 0.55)
+      ctx.lineWidth = Math.max(1, 1.2 * u)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.bezierCurveTo(wide, -len * 0.25, wide * 0.9, -len * 0.75, 0, -len)
+      ctx.bezierCurveTo(-wide * 0.9, -len * 0.75, -wide, -len * 0.25, 0, 0)
+      ctx.fill()
+      ctx.stroke()
+      ctx.restore()
+    }
+  }
+  ctx.globalCompositeOperation = 'lighter'
+  glow(ctx, [255, 222, 120], cx, cy, R * 0.22, base * open, 0.35)
+}
+
+/* ---------- ink splash ---------- */
+
+export const inksplash: Drawer = (m, base) => {
+  const { ctx, t, cx, cy, R, seed } = m
+  const grow = easeOut(t / 0.45)
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.globalAlpha = base
+  ctx.fillStyle = rgba(m.c1, 1)
+  // the blot: a circle with a ragged, rounded edge. It lands fast, then keeps soaking outward into the paper
+  const soak = 1 + 0.14 * (1 - Math.exp(-t / 3))
+  const points = 48
+  const edge: [number, number][] = []
+  for (let i = 0; i < points; i++) {
+    const a = (i / points) * TAU
+    const ragged = 0.62 + rnd(seed, i, 1) * 0.3 + (rnd(seed, i >> 2, 2) > 0.7 ? 0.35 : 0)
+    const r = R * 0.7 * ragged * grow * soak
+    edge.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r])
+  }
+  const mid = (i: number): [number, number] => [(edge[i % points][0] + edge[(i + 1) % points][0]) / 2, (edge[i % points][1] + edge[(i + 1) % points][1]) / 2]
+  ctx.beginPath()
+  ctx.moveTo(...mid(0))
+  for (let i = 1; i <= points; i++) ctx.quadraticCurveTo(edge[i % points][0], edge[i % points][1], ...mid(i))
+  ctx.fill()
+  // drops thrown out along rays, the small ones furthest
+  const drops = Math.round(14 + m.amount * 70)
+  for (let i = 0; i < drops; i++) {
+    const a = rnd(seed, i, 3) * TAU
+    const far = rnd(seed, i, 4)
+    const d = R * (0.7 + far * 1.5) * easeOut(t / (0.35 + far * 0.4))
+    const r = R * (0.012 + (1 - far) * 0.06) * (0.5 + rnd(seed, i, 5))
+    ctx.beginPath()
+    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * (1 + far), r, a, 0, TAU)
+    ctx.fill()
+  }
+}
+
+/* ---------- spirit dragon ---------- */
+
+export const dragon: Drawer = (m, base) => {
+  const { ctx, t, cx, cy, R, seed, u } = m
+  const at = (s: number): [number, number] => [cx + R * 1.5 * Math.sin(s * 0.9 + seed) * Math.cos(s * 0.31), cy + R * 0.7 * Math.sin(s * 1.7 + 1 + seed * 0.3)]
+  const segments = Math.round(50 + m.amount * 70)
+  const spine: [number, number][] = []
+  for (let i = 0; i <= segments; i++) {
+    const [x, y] = at(t - i * 0.028)
+    spine.push([x, y + Math.sin(t * 6 - i * 0.5) * R * 0.035 * (i / segments)])
+  }
+  const thick = (k: number): number => R * 0.11 * Math.pow(1 - k, 0.8) * (0.75 + 0.25 * Math.sin(k * 26)) + 2 * u
+  ctx.lineCap = 'round'
+  // the glow first, then the body over it, tail to head so the head sits on top
+  ctx.globalCompositeOperation = 'lighter'
+  for (let i = segments; i >= 1; i -= 3) glow(ctx, m.c1, spine[i][0], spine[i][1], thick(i / segments) * 2.6, base * 0.16, 0.5)
+  ctx.globalCompositeOperation = 'source-over'
+  for (let i = segments; i >= 1; i--) {
+    const k = i / segments
+    ctx.globalAlpha = clamp01(base * lerp(1, 0.25, k))
+    ctx.strokeStyle = rgba(mix(m.c2, m.c1, clamp01(0.25 + k * 0.9)), 1)
+    ctx.lineWidth = thick(k)
+    ctx.beginPath()
+    ctx.moveTo(spine[i][0], spine[i][1])
+    ctx.lineTo(spine[i - 1][0], spine[i - 1][1])
+    ctx.stroke()
+    if (i % 5 === 2 && k < 0.8) {
+      // a fin along the back
+      const a = Math.atan2(spine[i - 1][1] - spine[i][1], spine[i - 1][0] - spine[i][0])
+      ctx.save()
+      ctx.translate(spine[i][0], spine[i][1])
+      ctx.rotate(a)
+      ctx.fillStyle = rgba(m.c1, 1)
+      ctx.beginPath()
+      ctx.moveTo(-thick(k) * 0.5, -thick(k) * 0.4)
+      ctx.lineTo(-thick(k) * 1.1, -thick(k) * 1.25)
+      ctx.lineTo(thick(k) * 0.4, -thick(k) * 0.4)
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+  const [hx, hy] = spine[0]
+  const [nx, ny] = at(t + 0.05)
+  const heading = Math.atan2(ny - hy, nx - hx)
+  const head = R * 0.1
+  ctx.save()
+  ctx.translate(hx, hy)
+  ctx.rotate(heading)
+  ctx.globalAlpha = clamp01(base)
+  ctx.fillStyle = rgba(m.c2, 1)
+  ctx.beginPath() // a long wedge of a head
+  ctx.moveTo(head * 1.7, 0)
+  ctx.quadraticCurveTo(head * 0.6, -head * 0.95, -head * 0.7, -head * 0.6)
+  ctx.lineTo(-head * 0.7, head * 0.6)
+  ctx.quadraticCurveTo(head * 0.6, head * 0.95, head * 1.7, 0)
+  ctx.fill()
+  ctx.strokeStyle = rgba(m.c2, 1)
+  ctx.lineWidth = Math.max(1.5, 3 * u)
+  for (const side of [-1, 1]) {
+    ctx.beginPath() // horns swept back
+    ctx.moveTo(-head * 0.2, side * head * 0.6)
+    ctx.quadraticCurveTo(-head * 1.2, side * head * 1.3, -head * 2, side * head * 1.05)
+    ctx.stroke()
+    ctx.beginPath() // whiskers streaming from the snout
+    ctx.moveTo(head * 1.3, side * head * 0.2)
+    ctx.quadraticCurveTo(head * 0.4, side * head * (1.7 + 0.3 * Math.sin(t * 5 + side)), -head * 2.4, side * head * (1.9 + 0.4 * Math.sin(t * 4 + side * 2)))
+    ctx.globalAlpha = clamp01(base * 0.75)
+    ctx.lineWidth = Math.max(1, 1.6 * u)
+    ctx.stroke()
+    ctx.globalAlpha = clamp01(base)
+    ctx.lineWidth = Math.max(1.5, 3 * u)
+  }
+  ctx.fillStyle = rgba(WHITE, 1)
+  ctx.beginPath()
+  ctx.arc(head * 0.45, -head * 0.3, head * 0.13, 0, TAU)
+  ctx.arc(head * 0.45, head * 0.3, head * 0.13, 0, TAU)
+  ctx.fill()
+  ctx.restore()
+  ctx.globalCompositeOperation = 'lighter'
+  glow(ctx, m.c2, hx, hy, head * 2.2, base * 0.35, 0.5)
+}
+
+/* ---------- rising spirit qi ---------- */
+
+export const qi: Drawer = (m, base) => {
+  const { ctx, W, H, t, seed, u } = m
+  const n = Math.round(30 + m.amount * 150)
+  ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < n; i++) {
+    const life = 3 + rnd(seed, i, 1) * 4
+    const k = ((t + rnd(seed, i, 2) * life) % life) / life
+    const x = rnd(seed, i, 3) * W + Math.sin(t * (0.5 + rnd(seed, i, 4)) + i) * 18 * u
+    const y = lerp(1.05, -0.1, k) * H
+    const len = (70 + rnd(seed, i, 5) * 170) * u
+    const c = mix(m.c1, m.c2, rnd(seed, i, 6) * 0.6)
+    const g = ctx.createLinearGradient(0, y, 0, y + len)
+    g.addColorStop(0, rgba(c, 0.85))
+    g.addColorStop(1, rgba(c, 0))
+    ctx.globalAlpha = clamp01(base * Math.sin(Math.PI * k) * 0.7)
+    ctx.fillStyle = g
+    ctx.fillRect(x - 2 * u, y, 4 * u, len)
+    glow(ctx, c, x, y, (9 + rnd(seed, i, 7) * 12) * u, base * Math.sin(Math.PI * k) * 0.9, 0.3)
+  }
+}
+
+/* ---------- domain ---------- */
+
+export const domain: Drawer = (m, base) => {
+  const { ctx, t, cx, cy, R, W, H, u } = m
+  const open = easeOut(t / 0.7)
+  const r = R * open
+  // outside the circle the picture underneath loses its colour, in steps so the edge is soft
+  ctx.globalCompositeOperation = 'saturation'
+  ctx.fillStyle = '#808080'
+  for (let step = 0; step < 5; step++) {
+    ctx.globalAlpha = clamp01(base * 0.45 * open)
+    ctx.beginPath()
+    ctx.rect(-W, -H, W * 3, H * 3)
+    ctx.arc(cx, cy, Math.max(1, r * (1 + step * 0.05)), 0, TAU, true)
+    ctx.fill('evenodd')
+  }
+  // and darkens a little, so the centre is the brightest thing in the frame
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.globalAlpha = clamp01(base * 0.3 * open * m.amount * 2)
+  ctx.fillStyle = '#000000'
+  ctx.beginPath()
+  ctx.rect(-W, -H, W * 3, H * 3)
+  ctx.arc(cx, cy, Math.max(1, r * 1.1), 0, TAU, true)
+  ctx.fill('evenodd')
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.globalAlpha = clamp01(base * (0.35 + 0.65 * (1 - open)))
+  ctx.strokeStyle = rgba(m.c1, 1)
+  ctx.shadowColor = rgba(m.c1, 1)
+  ctx.shadowBlur = 18 * u
+  ctx.lineWidth = 3 * u
+  ctx.beginPath()
+  ctx.arc(cx, cy, Math.max(1, r), 0, TAU)
+  ctx.stroke()
+  // the boundary stays alive: three bright arcs travel round it
+  ctx.globalAlpha = clamp01(base * 0.9 * open)
+  ctx.lineWidth = 5 * u
+  for (let i = 0; i < 3; i++) {
+    const a = t * 0.9 + (i / 3) * TAU
+    ctx.beginPath()
+    ctx.arc(cx, cy, Math.max(1, r), a, a + 0.35)
+    ctx.stroke()
+  }
+}
+
+
+/* ---------- sect emblem ---------- */
+
+/** A sect's mark: rings that draw themselves round a character, with the sect's name beneath */
+export const emblem: Drawer = (m, base) => {
+  const { ctx, t, cx, cy, R, u } = m
+  const [mark, name] = (m.layer.text ?? '').split('\n')
+  const drawn = easeOut(t / 1.1)
+  ctx.globalCompositeOperation = 'lighter'
+  glow(ctx, m.c1, cx, cy, R * 1.3, base * 0.22 * drawn, 0.6)
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.globalAlpha = clamp01(base)
+  ctx.strokeStyle = rgba(m.c1, 1)
+  ctx.lineCap = 'round'
+  // the outer ring is brushed on clockwise from the top; the inner one comes back the other way
+  ctx.lineWidth = Math.max(2, R * 0.06)
+  ctx.beginPath()
+  ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + TAU * drawn)
+  ctx.stroke()
+  ctx.lineWidth = Math.max(1, R * 0.018)
+  ctx.beginPath()
+  ctx.arc(cx, cy, R * 0.86, -Math.PI / 2, -Math.PI / 2 - TAU * easeOut((t - 0.25) / 1.1), true)
+  ctx.stroke()
+  // eight cloud points between the rings, arriving one after another
+  for (let i = 0; i < 8; i++) {
+    const k = easeOut((t - 0.5 - i * 0.06) / 0.4)
+    if (k <= 0) continue
+    const a = (i / 8) * TAU + t * 0.08
+    ctx.save()
+    ctx.translate(cx + Math.cos(a) * R * 0.93, cy + Math.sin(a) * R * 0.93)
+    ctx.rotate(a + Math.PI / 4)
+    ctx.globalAlpha = clamp01(base * k)
+    ctx.fillStyle = rgba(m.c2, 1)
+    const s = R * 0.05 * k
+    ctx.fillRect(-s, -s, s * 2, s * 2)
+    ctx.restore()
+  }
+  const shown = easeOut((t - 0.7) / 0.6)
+  if (mark && shown > 0) {
+    ctx.save()
+    ctx.translate(cx, cy)
+    ctx.scale(1.25 - 0.25 * shown, 1.25 - 0.25 * shown)
+    ctx.globalAlpha = clamp01(base * shown)
+    ctx.font = `700 ${Math.round(R * (Array.from(mark).length > 1 ? 0.62 : 1))}px ${m.font}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = rgba(m.c2, 1)
+    ctx.shadowColor = rgba(m.c1, 0.9)
+    ctx.shadowBlur = 18 * u
+    ctx.fillText(mark, 0, R * 0.04)
+    ctx.restore()
+  }
+  const named = easeOut((t - 1.1) / 0.6)
+  if (name && named > 0) {
+    ctx.globalAlpha = clamp01(base * named)
+    ctx.font = `600 ${Math.round(Math.max(14 * u, R * 0.2))}px ${m.font}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = rgba(m.c2, 1)
+    const c = ctx as CanvasRenderingContext2D & { letterSpacing?: string }
+    if ('letterSpacing' in c) c.letterSpacing = `${(R * 0.04 * (2 - named)).toFixed(2)}px`
+    ctx.fillText(name, cx, cy + R * 1.34)
+    if ('letterSpacing' in c) c.letterSpacing = '0px'
+  }
+}
+
+/* ---------- map with a moving route ---------- */
+
+/** A paper map: a route inks itself from place to place (one place per line), a marker travelling at its head */
+export const route: Drawer = (m, base) => {
+  const { ctx, t, p, cx, cy, R, seed, u } = m
+  const places = (m.layer.text ?? '').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 6)
+  const w = R * 3.9
+  const h = R * 2.2
+  const ink = m.c1
+  ctx.globalCompositeOperation = 'source-over'
+  ctx.globalAlpha = clamp01(base)
+  // the paper, a shade darker toward its edges
+  const paper = ctx.createRadialGradient(cx, cy, h * 0.2, cx, cy, w * 0.62)
+  paper.addColorStop(0, '#efe3c4')
+  paper.addColorStop(1, '#cdb98a')
+  ctx.fillStyle = paper
+  ctx.fillRect(cx - w / 2, cy - h / 2, w, h)
+  ctx.strokeStyle = rgba(ink, 0.8)
+  ctx.lineWidth = Math.max(1, 2 * u)
+  ctx.strokeRect(cx - w / 2 + 10 * u, cy - h / 2 + 10 * u, w - 20 * u, h - 20 * u)
+  // hills, in a mapmaker's shorthand
+  ctx.strokeStyle = rgba(ink, 0.3)
+  ctx.lineWidth = Math.max(1, 1.6 * u)
+  for (let i = 0; i < 26; i++) {
+    const x = cx + (rnd(seed, i, 1) - 0.5) * w * 0.88
+    const y = cy + (rnd(seed, i, 2) - 0.5) * h * 0.78
+    const s = R * (0.05 + rnd(seed, i, 3) * 0.06)
+    ctx.beginPath()
+    ctx.moveTo(x - s, y + s * 0.6)
+    ctx.lineTo(x, y - s * 0.6)
+    ctx.lineTo(x + s, y + s * 0.6)
+    ctx.stroke()
+  }
+  if (places.length < 2) return
+  const stops: [number, number][] = places.map((_, i) => [
+    cx + lerp(-0.4, 0.4, i / (places.length - 1)) * w,
+    cy + (i % 2 ? -1 : 1) * h * (0.1 + rnd(seed, i, 4) * 0.16)
+  ])
+  // the road: a smooth line through every stop, sampled so it can be drawn part-way
+  const road: [number, number][] = []
+  const per = 24
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [ax, ay] = stops[i]
+    const [bx, by] = stops[i + 1]
+    const bend = (rnd(seed, i, 5) - 0.5) * h * 0.16
+    for (let s = 0; s < per; s++) {
+      const k = s / per
+      road.push([lerp(ax, bx, k), lerp(ay, by, easeInOut(k)) + Math.sin(k * Math.PI) * bend])
+    }
+  }
+  road.push(stops[stops.length - 1])
+  const gone = easeInOut((p - 0.08) / 0.74) * (road.length - 1)
+  const whole = Math.floor(gone)
+  const part = gone - whole
+  const head: [number, number] = whole >= road.length - 1 ? road[road.length - 1] : [lerp(road[whole][0], road[whole + 1][0], part), lerp(road[whole][1], road[whole + 1][1], part)]
+  ctx.strokeStyle = rgba(m.c2, 1)
+  ctx.lineWidth = Math.max(2, 4 * u)
+  ctx.lineCap = 'round'
+  ctx.setLineDash([12 * u, 10 * u])
+  ctx.beginPath()
+  ctx.moveTo(road[0][0], road[0][1])
+  for (let i = 1; i <= whole; i++) ctx.lineTo(road[i][0], road[i][1])
+  ctx.lineTo(head[0], head[1])
+  ctx.stroke()
+  ctx.setLineDash([])
+  const px = Math.max(13 * u, R * 0.11)
+  stops.forEach(([x, y], i) => {
+    const reached = clamp01((gone - i * per + 2) / 6)
+    ctx.globalAlpha = clamp01(base * (0.35 + 0.65 * reached))
+    ctx.fillStyle = rgba(reached > 0 ? m.c2 : ink, 1)
+    ctx.beginPath()
+    ctx.arc(x, y, (5 + 4 * reached) * u, 0, TAU)
+    ctx.fill()
+    ctx.font = `600 ${Math.round(px)}px ${m.font}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = rgba(ink, 1)
+    const half = ctx.measureText(places[i]).width / 2 + 22 * u // keep a long name on the paper
+    ctx.fillText(places[i], Math.min(cx + w / 2 - half, Math.max(cx - w / 2 + half, x)), y + (i % 2 ? -1 : 1) * px * 1.5)
+  })
+  ctx.globalAlpha = clamp01(base)
+  ctx.fillStyle = rgba(m.c2, 1)
+  ctx.beginPath()
+  ctx.arc(head[0], head[1], (8 + 2 * Math.sin(t * 6)) * u, 0, TAU)
+  ctx.fill()
+  ctx.strokeStyle = rgba(m.c2, 0.5)
+  ctx.lineWidth = Math.max(1, 2 * u)
+  ctx.beginPath()
+  ctx.arc(head[0], head[1], (14 + 6 * ((t * 1.2) % 1)) * u, 0, TAU)
+  ctx.stroke()
 }

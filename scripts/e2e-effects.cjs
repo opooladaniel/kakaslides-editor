@@ -21,8 +21,8 @@ process.env.KAKA_LIBRARY_DIR = path.join(os.tmpdir(), 'kakaslides-e2e-no-library
 process.env.KAKA_EXPORT_PATH = EXPORT_PATH // skips the save dialog
 require(path.join(ROOT, 'out/main/index.js'))
 
-const MOTION = ['tribulation', 'breakthrough', 'formation', 'swords', 'aura', 'petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'steam', 'sunbeams']
-const TRANSITIONS = ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn']
+const MOTION = ['tribulation', 'breakthrough', 'formation', 'swords', 'aura', 'crescents', 'core', 'talismans', 'lotus', 'inksplash', 'dragon', 'qi', 'domain', 'emblem', 'route', 'petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'steam', 'sunbeams']
+const TRANSITIONS = ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn', 'shockwave', 'scroll', 'shatter', 'petals']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let failed = false
@@ -59,7 +59,7 @@ app.on('browser-window-created', (_e, win) => {
       await js(`const st = window.__kaka.useEditorStore.getState(); window.__kaka.useEditorStore.setState({ fps: 30, layers: [] }); ${scene}`)
       const empty = await at(40)
       for (const fx of MOTION) {
-        await js(`window.__kaka.useEditorStore.setState({ layers: [{ id: 'm', kind: 'motion', start: 0, duration: 120, x: 0.5, y: 0.6, scale: 1, rotation: 0, opacity: 1, fx: ${JSON.stringify(fx)}, speed: 1, seed: 7, fadeIn: 0, fadeOut: 0 }] })`)
+        await js(`window.__kaka.useEditorStore.setState({ layers: [{ id: 'm', kind: 'motion', start: 0, duration: 120, x: 0.5, y: 0.6, scale: 1, rotation: 0, opacity: 1, fx: ${JSON.stringify(fx)}, text: 'A\\nAzure Cloud\\nIron Peak', speed: 1, seed: 7, fadeIn: 0, fadeOut: 0 }] })`)
         const first = await at(40)
         const later = await at(75)
         const again = await at(40)
@@ -91,7 +91,62 @@ app.on('browser-window-created', (_e, win) => {
         check(mid !== before && mid !== after && midAgain === mid && end === after && start === before, `${tr}: half-way it is neither slide, the same picture twice, and it ends on the new slide`)
       }
       const script = await js(`const st = window.__kaka.useEditorStore.getState(); return st.slides.find((s) => s.id === 'b').transition`)
-      check(script === 'burn', `the last transition is on the slide (${script})`)
+      check(script === 'petals', `the last transition is on the slide (${script})`)
+
+      // Text animations: they move while they play, and settle on exactly the plain slide
+      const words = (extra) => js(`window.__kaka.useEditorStore.getState().setSlides([{ id: 'a', preset: 'black', durationFrames: 90, text: 'Heaven and *Earth*', ...${JSON.stringify(extra || {})} }], { resetHistory: true })`)
+      await words()
+      const settledPlain = await at(60)
+      for (const anim of ['brush', 'stamp', 'ember', 'shimmer', 'pulse']) {
+        await words({ animation: anim, animationFrames: 24 })
+        const early = await at(6)
+        const settled = await at(60)
+        check(early !== settledPlain && settled === settledPlain, `${anim}: the words are still arriving at frame 6 and are the plain slide once it has played`)
+      }
+      // Camera moves: the picture moves, and the same frame is the same picture when you come back
+      for (const cam of ['slam', 'descent']) {
+        await words({ camera: cam })
+        const one = await at(1)
+        const late = await at(70)
+        const back = await at(1)
+        check(one !== late && back === one && one !== settledPlain, `${cam}: the camera moves, and frame 1 is the same picture twice`)
+      }
+      // Looks: each one changes the picture
+      for (const [look, patch] of [['ink wash', { inkWash: true }], ['scroll border', { scrollBorder: true }], ['gold leaf', { goldLeaf: true }]]) {
+        await words({ customBgColor: '#2a5fa8' })
+        const without = await at(30)
+        await words({ customBgColor: '#2a5fa8', ...patch })
+        check((await at(30)) !== without, `${look}: switching it on changes the slide`)
+      }
+      const looks = await js(`const st = window.__kaka.useEditorStore.getState(); st.selectSlide('a'); await new Promise((r) => setTimeout(r, 300))
+        const tab = document.querySelector('[data-tab=look]'); if (tab) tab.click(); await new Promise((r) => setTimeout(r, 300))
+        const box = document.querySelector('[data-testid=look-inkWash]'); if (!box) return 'no checkbox'
+        box.click(); await new Promise((r) => setTimeout(r, 200))
+        document.querySelector('[data-tab=text]').click() // the tab is remembered: leave it where the other suites expect it
+        await new Promise((r) => setTimeout(r, 200))
+        return String(window.__kaka.useEditorStore.getState().slides[0].inkWash)`)
+      check(looks === 'true', `the Ink wash checkbox in the inspector switches it on (${looks})`)
+
+      // Cards: a template can bring its motion graphic with it, in one undo step
+      await js(`const st = window.__kaka.useEditorStore.getState(); window.__kaka.useEditorStore.setState({ layers: [] }); st.setSlides([{ id: 'z', preset: 'white', durationFrames: 20, text: 'before' }], { resetHistory: true }); st.selectSlide('z')`)
+      const card = await js(`const row = () => document.querySelector('[data-testid=add-templates-menu]')
+        const item = () => [...document.querySelectorAll('.menu-item')].find((b) => b.firstElementChild && b.firstElementChild.textContent === 'Sect emblem')
+        for (let i = 0; i < 40 && !item(); i++) {
+          if (row().offsetParent === null) document.querySelector('[data-rail=add]').click() // the Add panel is closed
+          else row().click()
+          await new Promise((r) => setTimeout(r, 400))
+        }
+        if (!item()) return { found: false }
+        const names = [...document.querySelectorAll('.menu-item')].map((b) => b.firstElementChild ? b.firstElementChild.textContent : '')
+        item().click(); await new Promise((r) => setTimeout(r, 300))
+        const s = window.__kaka.useEditorStore.getState()
+        const out = { found: true, names, slides: s.slides.length, layers: s.layers.map((l) => [l.fx, l.start, l.duration]), length: s.slides[1] && s.slides[1].durationFrames }
+        s.undo(); const u = window.__kaka.useEditorStore.getState()
+        return { ...out, afterUndo: [u.slides.length, u.layers.length] }`)
+      check(card.found && ['Technique card', 'Breakthrough card', 'Versus card', 'Sect emblem', 'Map with a route'].every((n) => card.names.includes(n)), 'the five cultivation cards are in the Templates list')
+      check(card.found && card.slides === 2 && card.layers.length === 1 && card.layers[0][0] === 'emblem' && card.layers[0][1] === 20 && card.layers[0][2] === card.length, `the Sect emblem card adds its slide with the emblem over it (${JSON.stringify(card.layers)})`)
+      check(card.found && card.afterUndo[0] === 1 && card.afterUndo[1] === 0, `one undo takes the card and its emblem away (${JSON.stringify(card.afterUndo)})`)
+      await js(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await new Promise((r) => setTimeout(r, 200))`)
 
       // The same things through a real export: the file must hold the transition, not a cut
       const result = await js(`const st = window.__kaka.useEditorStore.getState()

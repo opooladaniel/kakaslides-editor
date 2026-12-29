@@ -14,17 +14,21 @@ Everything the editor can do, in detail. For a quick overview, see the [README](
 ## What you can make
 
 - **Text animations** (per slide, with a length you choose): fade, typewriter, punch-in, rise,
-  drop (bounce), shake, glitch, blur-in, letter spread.
-- **Camera moves** across the whole slide: slow zoom in/out, pan left/right, drift, handheld shake.
+  drop (bounce), shake, glitch, blur-in, letter spread, and five for cultivation stories: brush on, seal
+  stamp, burn in, jade shimmer, qi pulse.
+- **Camera moves** across the whole slide: slow zoom in/out, pan left/right, drift, handheld shake,
+  impact zoom (a punch-in on the cut) and heavenly descent (a slow tilt down from the sky).
 - **Transitions** into a slide: cut, crossfade, white flash, dip to black, wipe, push, zoom
-  through, glitch, slice, and six for cultivation and fantasy stories: sword slash, ink bleed, lightning
-  strike, mist, formation circle, talisman burn (these read best at 12 frames or more).
+  through, glitch, slice, and ten for cultivation and fantasy stories: sword slash, ink bleed, lightning
+  strike, mist, formation circle, talisman burn, qi shockwave, scroll unroll, mirror shatter, petal storm
+  (these read best at 12 frames or more).
 - **Backgrounds**: images *or video clips* (mp4/webm/mov/m4v/mkv). Fit modes: fill, fit, or
   blur, which puts a sharp copy over a blurred fill and suits portrait book covers in a 16:9 frame.
   Video clips have a start offset, loop if they're shorter than the slide, and stay continuous
   when you split a slide.
 - **Style**: Mincho / Gothic / Impact / Mono fonts, text at top / centre / bottom, custom
-  colours, vignette, cinematic letterbox, film grain, corner subtext, vertical Japanese (tategaki).
+  colours, vignette, cinematic letterbox, film grain, ink-wash grade, hanging-scroll border, gold-leaf
+  highlighted words, corner subtext, vertical Japanese (tategaki).
 - **Aspect ratios**: 16:9 (YouTube), 9:16 (Shorts / TikTok), 1:1. Export at 720p, 1080p,
   1440p or 4K.
 - **Text effects**: outline (width and colour), gradient fill, and `*highlighted*` words in a colour
@@ -79,14 +83,16 @@ and images, and can run across several slides.
 | Energy | Glowing orbs, Pulled into orbit, Spark burst, Shockwave rings, Speed lines, Burnt paths, Distortion halo, Pocket of space, Aura bubble, Energy tendrils, Eye glint |
 | Space | Starfield, Stars blink out, Planets destroyed |
 | Destruction | Cracks, Void, Sky of blades, Prison bars, Floating shards, Black fire orbs |
-| Cultivation | Heavenly tribulation, Breakthrough beam, Formation array, Flying swords, Qi aura |
+| Cultivation | Heavenly tribulation, Breakthrough beam, Formation array, Flying swords, Qi aura, Sword-qi crescents, Golden core, Talisman flurry, Lotus bloom, Ink splash, Spirit dragon, Rising spirit qi, Domain, Sect emblem, Map with a route |
 | Everyday | Falling petals, Falling leaves, Rain, Snow, Fireflies, Sky lanterns, Steam, Sunbeams |
 | Diagrams | Path to target, Dominoes, Ladder of levels, Counter |
 
 - In the layer panel you can change the colours, **Amount**, **Speed** and **Size**. **Shuffle**
   gives the same effect a different random layout.
 - The Ladder takes one label per line (bottom step first) and a step to highlight. The Counter
-  counts up to a number and shows a label. Path to target takes two labels.
+  counts up to a number and shows a label. Path to target takes two labels. The Sect emblem takes the
+  character for its centre on the first line and the sect's name on the second. The Map with a route takes
+  one place per line (up to six) and inks the road from the first to the last.
 - Position, scale, rotation, opacity and keyframes work as on any layer. Effects that cover the whole
   frame (embers, stars, blades…) are selected on the timeline instead of the preview.
 - Every frame is worked out from the time alone, so scrubbing, the preview and the export always
@@ -282,8 +288,11 @@ If the library file is damaged, the app starts with an empty library and keeps t
 Kakaslides card · Classic colour card · Colour roll · Character quote · Sliding pattern card ·
 Pixel night sky · Three-panel compare · Wall of text · Chapter card · Novel quote (typewriter + typing SFX) ·
 System window (LitRPG skill pop-up) · Shaft flash burst · Title reveal · Lower caption · Tier / rank card ·
-Countdown 3-2-1 · Glitch title.
-Each inserts after the selected slide and adapts to the project frame rate.
+Countdown 3-2-1 · Glitch title · Technique card · Breakthrough card · Versus card · Sect emblem ·
+Map with a route.
+Each inserts after the selected slide and adapts to the project frame rate. Sect emblem and Map with a
+route also put a motion graphic over their slide; change its words in the layer panel. One undo removes
+the slide and the graphic together.
 
 ![Templates in 9:16](screenshots/templates-vertical.png)
 
@@ -316,13 +325,13 @@ what happened.
 | `6f` `1.5s` `250ms` | Duration |
 | `v` | Vertical Japanese text |
 | `sub:TEXT` `pos:top-left` | Corner subtext and its corner |
-| `anim:NAME[/len]` | Text animation: `fade typewriter punch rise drop shake glitch blur spread` |
-| `tr:NAME[/len]` | Transition in: `fade flash dip wipe-left wipe-right push-left push-up zoom glitch slice slash ink lightning mist formation burn` |
-| `cam:NAME` | Camera: `zoom-in zoom-out pan-left pan-right drift shake` |
+| `anim:NAME[/len]` | Text animation: `fade typewriter punch rise drop shake glitch blur spread brush stamp ember shimmer pulse` |
+| `tr:NAME[/len]` | Transition in: `fade flash dip wipe-left wipe-right push-left push-up zoom glitch slice slash ink lightning mist formation burn shockwave scroll shatter petals` |
+| `cam:NAME` | Camera: `zoom-in zoom-out pan-left pan-right drift shake slam descent` |
 | `bg:FILE` `fit:cover\|contain\|blur` `dim:0.4` `start:12s` | Background image/video, fit, dim, clip start |
 | `font:mincho\|gothic\|impact\|mono` `at:top\|center\|bottom` `scale:0.9` | Typography |
 | `bgcolor:#hex` `fg:#hex` | Custom colours |
-| `vignette` `vignette:large` `letterbox` `letterbox:0.1` `barcolor:#hex` `grain` `glow` `jitter:slow\|fast` | Looks |
+| `vignette` `vignette:large` `letterbox` `letterbox:0.1` `barcolor:#hex` `grain` `inkwash` `scrollborder` `goldleaf` `glow` `jitter:slow\|fast` | Looks |
 | `top:` `above:` `below:` `footer:` `left:` `right:` | Card text (`\n` for a new line in the footer) |
 | `orn:arrow\|sparkle\|diamond\|line\|dots` `smallfont:charm` `align:left\|right` | Card styling |
 | `layout:cols-2\|cols-3\|rows-2\|rows-3\|paragraph` `panel:Title::top::bottom` | Layouts. The slide's own text (with `above:` / `below:`) is the first panel; each `panel:` adds the next one |

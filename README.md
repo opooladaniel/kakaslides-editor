@@ -10,7 +10,7 @@ Built on [Kakaslides](https://github.com/branlok/kakaslides) by [branlok](https:
 
 ## Highlights
 
-- **Animated cards:** text animations, camera moves, transitions and 41 motion graphics, from embers and nebulas to tribulation lightning and falling petals.
+- **Animated cards:** text animations, camera moves, transitions and 51 motion graphics, from embers and nebulas to tribulation lightning and falling petals.
 - **Layers and keyframes:** put text, images and effects over any number of cuts, then move, scale, rotate and fade them.
 - **Sound that lines up:** crossfade songs, snap cuts to the beat and lower the music while you speak.
 - **Captions on your own computer:** Whisper makes word-timed captions from your voiceover, and can time slides to it.

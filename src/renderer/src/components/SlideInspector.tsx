@@ -62,6 +62,8 @@ import { basename, mediaUrlToPath } from '../utils/mediaUrl'
 const PRESETS: SlidePreset[] = ['black', 'red', 'white', 'scene']
 const QUICK_FRAMES = [3, 4, 6, 12, 30, 60]
 
+const LOOK_NAMES = { vignette: 'Vignette', letterbox: 'Bars', grain: 'Grain', inkWash: 'Ink wash', scrollBorder: 'Scroll border' } as const
+
 const LABELS: Record<string, string> = {
   none: 'None',
   cut: 'Cut',
@@ -74,11 +76,18 @@ const LABELS: Record<string, string> = {
   glitch: 'Glitch',
   blur: 'Blur in',
   spread: 'Letter spread',
+  brush: 'Brush on',
+  stamp: 'Seal stamp',
+  ember: 'Burn in',
+  shimmer: 'Jade shimmer',
+  pulse: 'Qi pulse',
   'zoom-in': 'Slow zoom in',
   'zoom-out': 'Slow zoom out',
   'pan-left': 'Pan left',
   'pan-right': 'Pan right',
   drift: 'Drift',
+  slam: 'Impact zoom',
+  descent: 'Heavenly descent',
   flash: 'White flash',
   dip: 'Dip to black',
   'wipe-left': 'Wipe ←',
@@ -93,6 +102,10 @@ const LABELS: Record<string, string> = {
   mist: 'Mist',
   formation: 'Formation circle',
   burn: 'Talisman burn',
+  shockwave: 'Qi shockwave',
+  scroll: 'Scroll unroll',
+  shatter: 'Mirror shatter',
+  petals: 'Petal storm',
   cover: 'Fill (crop)',
   contain: 'Fit (bars)',
   tile: 'Tile (repeat)',
@@ -509,9 +522,13 @@ export function SlideInspector(): JSX.Element {
             Gradient fill
           </label>
           {slide.textGradient && <ColorField label="Fades to" value={slide.textGradient} fallback="#FFB000" onChange={(v) => patch({ textGradient: v ?? undefined })} />}
-          <ColorField label="Highlight" value={slide.highlightColor} fallback="#FFD400" onChange={(v) => patch({ highlightColor: v })} />
+          {!slide.goldLeaf && <ColorField label="Highlight" value={slide.highlightColor} fallback="#FFD400" onChange={(v) => patch({ highlightColor: v })} />}
+          <label className="check" style={{ paddingLeft: 90 }}>
+            <input type="checkbox" data-testid="gold-leaf" checked={Boolean(slide.goldLeaf)} onChange={(e) => patch({ goldLeaf: e.target.checked || undefined })} />
+            Gold leaf highlight
+          </label>
           <span className="hint" style={{ paddingLeft: 90 }}>
-            Wrap words in *stars* in the text to draw them in the highlight colour.
+            Wrap words in *stars* in the text to draw them in the highlight colour, or in gold leaf.
           </span>
         </Section>
       )}
@@ -673,7 +690,7 @@ export function SlideInspector(): JSX.Element {
       <Section
         title="Colours and effects"
                 aside={
-          [slide.transparentBg && 'transparent', slide.customBgColor && !slide.transparentBg && slide.customBgColor, slide.vignette && 'vignette', slide.letterbox && 'bars', slide.grain && 'grain']
+          [slide.transparentBg && 'transparent', slide.customBgColor && !slide.transparentBg && slide.customBgColor, slide.vignette && 'vignette', slide.letterbox && 'bars', slide.grain && 'grain', slide.inkWash && 'ink wash', slide.scrollBorder && 'scroll border']
             .filter(Boolean)
             .join(', ') || undefined
         }
@@ -707,11 +724,11 @@ export function SlideInspector(): JSX.Element {
             show.
           </span>
         )}
-        <div style={{ display: 'flex', gap: 12 }}>
-          {(['vignette', 'letterbox', 'grain'] as const).map((k) => (
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          {(['vignette', 'letterbox', 'grain', 'inkWash', 'scrollBorder'] as const).map((k) => (
             <label key={k} className="check">
-              <input type="checkbox" checked={Boolean(slide[k])} onChange={(e) => patch({ [k]: e.target.checked || undefined })} />
-              <span style={{ textTransform: 'capitalize' }}>{k === 'letterbox' ? 'Bars' : k}</span>
+              <input type="checkbox" data-testid={`look-${k}`} checked={Boolean(slide[k])} onChange={(e) => patch({ [k]: e.target.checked || undefined })} />
+              <span>{LOOK_NAMES[k]}</span>
             </label>
           ))}
         </div>

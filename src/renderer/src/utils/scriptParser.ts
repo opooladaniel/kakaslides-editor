@@ -51,7 +51,7 @@ export interface SerializeOptions {
 const VALID_PRESETS = new Set<string>(SLIDE_PRESETS)
 const VALID_POSITIONS = new Set<string>(SUBTEXT_POSITIONS)
 const VALID_SFX = new Set<string>(SFX_TYPES)
-const FLAG_TOKENS = new Set(['vignette', 'letterbox', 'grain', 'glow', 'transparent', 'thumbnail'])
+const FLAG_TOKENS = new Set(['vignette', 'letterbox', 'grain', 'glow', 'transparent', 'thumbnail', 'inkwash', 'scrollborder', 'goldleaf'])
 
 /** Text options: `top:(12012023)`, `footer:line one\nline two` … */
 const TEXT_KEYS: Record<string, keyof Slide> = {
@@ -413,6 +413,9 @@ export function parseScriptToSlides(
         ...(flags.has('vignette') && { vignette: true }),
         ...(flags.has('letterbox') && { letterbox: true }),
         ...(flags.has('grain') && { grain: true }),
+        ...(flags.has('inkwash') && { inkWash: true }),
+        ...(flags.has('scrollborder') && { scrollBorder: true }),
+        ...(flags.has('goldleaf') && { goldLeaf: true }),
         ...(flags.has('glow') && { textGlow: true }),
         ...(flags.has('transparent') && { transparentBg: true }),
         ...(flags.has('thumbnail') && { thumbnail: true }),
@@ -478,6 +481,9 @@ export function serializeSlidesToScript(slides: Slide[], options: SerializeOptio
       if (s.vignette) tokens.push('vignette')
       if (s.letterbox) tokens.push('letterbox')
       if (s.grain) tokens.push('grain')
+      if (s.inkWash) tokens.push('inkwash')
+      if (s.scrollBorder) tokens.push('scrollborder')
+      if (s.goldLeaf) tokens.push('goldleaf')
       if (s.textGlow) tokens.push('glow')
       if (s.transparentBg) tokens.push('transparent')
       if (s.thumbnail) tokens.push('thumbnail')

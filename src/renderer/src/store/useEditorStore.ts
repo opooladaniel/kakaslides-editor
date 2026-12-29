@@ -159,7 +159,8 @@ export interface EditorState {
   setSlides: (slides: Slide[], opts?: { resetHistory?: boolean }) => void
   addSlide: (preset?: SlidePreset, patch?: Partial<Slide>) => void
   /** Insert ready-made slides after the selection (templates, dropped media). */
-  insertSlides: (slides: Slide[]) => void
+  /** `layersAt`: layers to add in the same undo step, given the frame the new slides start at */
+  insertSlides: (slides: Slide[], layersAt?: (firstFrame: number) => OverlayLayer[]) => void
   /** Adds a slide at the very end together with layers over it, as one undo step (the YouTube thumbnail) */
   appendSlideWithLayers: (slide: Slide, layers: OverlayLayer[]) => void
   duplicateSlide: (id?: string) => void
@@ -776,7 +777,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         }
       }),
 
-    insertSlides: (newSlides) =>
+    insertSlides: (newSlides, layersAt) =>
       set((state) => {
         if (newSlides.length === 0) return {}
         // Insert after the selected slide (append when nothing is selected)
@@ -787,9 +788,11 @@ export const useEditorStore = create<EditorState>((set, get) => {
         // Select the last inserted slide so inserting several templates in a row keeps each
         // multi-slide template together; park the playhead on it so it's what you see.
         const last = index + newSlides.length - 1
+        const added = layersAt?.(getSlideStartFrame(slides, index)) ?? []
         return {
           ...pushHistory(),
           slides,
+          ...(added.length > 0 && { layers: [...state.layers, ...added] }),
           selectedSlideId: newSlides[newSlides.length - 1].id,
           selectedMusicId: null,
           currentFrame: getSlideStartFrame(slides, last),

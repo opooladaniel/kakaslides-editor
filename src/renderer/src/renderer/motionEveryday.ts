@@ -52,7 +52,7 @@ export const snow: Drawer = (m, base) => {
 /* ---------- petals and leaves ---------- */
 
 /** Things that tumble as they fall across the frame. `shape` draws one, `size` tall, around the origin. */
-function falling(m: MotionContext, base: number, count: number, sway: number, shape: (ctx: CanvasRenderingContext2D, size: number, i: number) => void): void {
+export function falling(m: MotionContext, base: number, count: number, sway: number, shape: (ctx: CanvasRenderingContext2D, size: number, i: number) => void): void {
   const { ctx, W, H, t, seed, u } = m
   ctx.globalCompositeOperation = 'source-over'
   for (let i = 0; i < count; i++) {

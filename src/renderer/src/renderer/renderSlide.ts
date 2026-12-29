@@ -862,7 +862,7 @@ function lineX(layout: HorizontalLayout, w: number): number {
 interface TextPaint {
   fill: string | CanvasGradient
   stroke: { width: number; color: string } | null
-  highlight: string | null
+  highlight: string | CanvasGradient | null
   /** One flag per drawn character (drawing order) */
   flags: boolean[] | null
   style: TextStyle
@@ -871,6 +871,18 @@ interface TextPaint {
 /** Every drawn character of a layout, in drawing order */
 function drawnChars(layout: TextLayout): string[] {
   return layout.kind === 'h' ? layout.lines.flatMap((l) => Array.from(l)) : layout.columns.flat()
+}
+
+/** Gold leaf for starred words: bands of bright and deep gold down the height of the text */
+function goldLeaf(ctx: CanvasRenderingContext2D, top: number, bottom: number): CanvasGradient {
+  const g = ctx.createLinearGradient(0, top, 0, bottom)
+  g.addColorStop(0, '#fff3b4')
+  g.addColorStop(0.28, '#f1c549')
+  g.addColorStop(0.5, '#a9741b')
+  g.addColorStop(0.56, '#ffe68c')
+  g.addColorStop(0.82, '#dfa72c')
+  g.addColorStop(1, '#8c5c13')
+  return g
 }
 
 /** Draws one run of text: outline first (carrying the shadow), then the fill on top */
@@ -1044,6 +1056,39 @@ function textFx(slide: Slide, localFrame: number, width: number, height: number,
       fx.spacingEm = 0.55 * (1 - easeOutCubic(t))
       fx.alpha = easeOutCubic(t)
       break
+    case 'brush':
+      // written on: the characters arrive in order, each one settling out of a soft edge
+      fx.reveal = easeOutCubic(t) + 1 / Math.max(1, n)
+      fx.blur = s * 0.008 * (1 - t)
+      break
+    case 'stamp': {
+      // a seal coming down: large and faint, then on the page with a jolt
+      const fall = clamp01(t / 0.45)
+      fx.scale = 1 + 1.6 * (1 - fall * fall * fall)
+      fx.alpha = clamp01(fall * 1.6)
+      if (fall >= 1) {
+        const jolt = s * 0.02 * (1 - (t - 0.45) / 0.55)
+        fx.dx = srand(seed, localFrame * 2) * jolt
+        fx.dy = srand(seed, localFrame * 2 + 1) * jolt
+      }
+      break
+    }
+    case 'ember':
+      // burnt in: it catches in flickers, glowing wide at first and tightening
+      fx.alpha = clamp01(t * 1.15 + srand(seed, localFrame) * 0.45 * (1 - t))
+      fx.blur = s * 0.02 * (1 - easeOutCubic(t))
+      fx.scale = 1 + 0.03 * (1 - t)
+      break
+    case 'shimmer':
+      // jade catching the light: it gathers from a little apart and glints twice as it settles
+      fx.spacingEm = 0.12 * (1 - easeOutCubic(t))
+      fx.alpha = clamp01(0.55 + 0.45 * easeOutCubic(t) + 0.3 * Math.sin(t * Math.PI * 4) * (1 - t))
+      fx.scale = 1 + 0.025 * Math.sin(t * Math.PI * 2) * (1 - t)
+      break
+    case 'pulse':
+      // a pulse of qi: two beats, the second smaller
+      fx.scale = 1 + 0.16 * Math.pow(Math.sin(clamp01(t / 0.5) * Math.PI), 2) + 0.08 * Math.pow(Math.sin(clamp01((t - 0.5) / 0.5) * Math.PI), 2)
+      break
   }
   return fx
 }
@@ -1082,6 +1127,16 @@ function cameraFx(slide: Slide, localFrame: number, width: number, height: numbe
       const ny = srand(seed, i * 2 + 1) * (1 - k) + srand(seed, (i + 1) * 2 + 1) * k
       return { scale: 1.04, dx: nx * amp, dy: ny * amp }
     }
+    case 'slam': {
+      // a punch-in on the cut: in over three frames with a jolt, then easing most of the way back
+      const hit = clamp01(localFrame / 3)
+      const settle = easeOutCubic(clamp01((localFrame - 3) / 14))
+      const jolt = Math.min(width, height) * 0.012 * (1 - clamp01(localFrame / 10))
+      return { scale: 1.03 + 0.2 * hit - 0.13 * settle, dx: srand(seed, localFrame * 2) * jolt, dy: srand(seed, localFrame * 2 + 1) * jolt }
+    }
+    case 'descent':
+      // a slow tilt down from the sky: the top of the picture first, the foot of it last
+      return { scale: 1.2, dx: 0, dy: height * 0.085 * (1 - 2 * u) }
   }
   return IDENTITY_CAM
 }
@@ -1139,6 +1194,80 @@ function drawVignette(ctx: CanvasRenderingContext2D, slide: Slide, width: number
   ctx.fillRect(0, 0, width, height)
 }
 
+/**
+ * Ink-wash grade: drains the picture's colour and lays it on warm paper, the way an ink painting
+ * sits on silk. Drawn under the text. Skipped on a see-through slide, which has no picture to grade.
+ */
+function drawInkWash(ctx: CanvasRenderingContext2D, slide: Slide, width: number, height: number): void {
+  if (!slide.inkWash || slide.transparentBg) return
+  ctx.save()
+  ctx.globalCompositeOperation = 'saturation'
+  ctx.globalAlpha = 0.86
+  ctx.fillStyle = '#808080'
+  ctx.fillRect(0, 0, width, height)
+  ctx.globalCompositeOperation = 'screen' // lift the darks: ink on paper is never black all over
+  ctx.globalAlpha = 0.22
+  ctx.fillStyle = '#cfc3a4'
+  ctx.fillRect(0, 0, width, height)
+  ctx.globalCompositeOperation = 'multiply' // the paper
+  ctx.globalAlpha = 0.6
+  ctx.fillStyle = '#f0e2c2'
+  ctx.fillRect(0, 0, width, height)
+  ctx.globalCompositeOperation = 'soft-light' // ink pools toward the edges
+  ctx.globalAlpha = 0.4
+  const r = Math.hypot(width, height) / 2
+  const g = ctx.createRadialGradient(width / 2, height / 2, r * 0.2, width / 2, height / 2, r)
+  g.addColorStop(0, '#fff6e0')
+  g.addColorStop(1, '#4a4338')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, width, height)
+  ctx.restore()
+}
+
+/** Hanging-scroll border: brocade strips down both sides, a wooden roller across the top and bottom */
+function drawScrollBorder(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  const short = Math.min(width, height)
+  const side = Math.round(short * 0.085)
+  const rod = Math.round(short * 0.035)
+  const line = Math.max(1, Math.round(short * 0.003))
+  ctx.save()
+  for (const x of [0, width - side]) {
+    ctx.fillStyle = '#3b2a4a' // brocade
+    ctx.fillRect(x, 0, side, height)
+    // a woven diamond repeat in the brocade
+    ctx.strokeStyle = 'rgba(214, 178, 94, 0.3)'
+    ctx.lineWidth = line
+    const step = side * 0.5
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(x, 0, side, height)
+    ctx.clip()
+    ctx.beginPath()
+    for (let y = -side; y < height + side; y += step) {
+      ctx.moveTo(x, y)
+      ctx.lineTo(x + side, y + side)
+      ctx.moveTo(x + side, y)
+      ctx.lineTo(x, y + side)
+    }
+    ctx.stroke()
+    ctx.restore()
+    ctx.fillStyle = '#d6b25e' // a gold thread along the inner edge
+    ctx.fillRect(x === 0 ? side - line * 2 : x, 0, line * 2, height)
+  }
+  for (const y of [0, height - rod]) {
+    const wood = ctx.createLinearGradient(0, y, 0, y + rod)
+    wood.addColorStop(0, '#2a1a10')
+    wood.addColorStop(0.4, '#7a5230')
+    wood.addColorStop(1, '#22140c')
+    ctx.fillStyle = wood
+    ctx.fillRect(0, y, width, rod)
+    ctx.fillStyle = '#d6b25e' // the roller's caps
+    ctx.fillRect(0, y, rod * 0.6, rod)
+    ctx.fillRect(width - rod * 0.6, y, rod * 0.6, rod)
+  }
+  ctx.restore()
+}
+
 function drawOverlays(ctx: CanvasRenderingContext2D, slide: Slide, localFrame: number, width: number, height: number): void {
   // Grain is blended into the pixels underneath; on a see-through slide it would just be speckles
   if (slide.grain && !slide.transparentBg) {
@@ -1156,6 +1285,7 @@ function drawOverlays(ctx: CanvasRenderingContext2D, slide: Slide, localFrame: n
       ctx.restore()
     }
   }
+  if (slide.scrollBorder) drawScrollBorder(ctx, width, height)
   const bar = barHeight(slide, width, height)
   if (bar > 0) {
     ctx.fillStyle = slide.letterboxColor ?? '#000'
@@ -1333,7 +1463,7 @@ function drawBlock(
     paint = {
       fill,
       stroke: strokeW > 0.3 ? { width: strokeW, color: slide.textStrokeColor ?? '#000000' } : null,
-      highlight: marked.any ? (slide.highlightColor ?? '#FFD400') : null,
+      highlight: marked.any ? (slide.goldLeaf ? goldLeaf(ctx, layout.top, layout.bottom) : (slide.highlightColor ?? '#FFD400')) : null,
       flags: marked.any ? flagsForDrawnChars(drawnChars(layout), marked) : null,
       style
     }
@@ -1585,6 +1715,7 @@ function drawSlide(
   }
 
   ctx.restore() // camera (background)
+  drawInkWash(ctx, slide, width, height)
   drawVignette(ctx, slide, width, height)
   ctx.save()
   applyCamera()
