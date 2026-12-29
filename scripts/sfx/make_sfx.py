@@ -31,6 +31,13 @@ RECIPE = {
     'whoosh':  ('1795', 0.06, 0.85),    # rope
     'swish':   ('1798', 0.10, 0.36),    # bamboo
     'drum':    ('2338', 0.085, 2.20),   # bass tom
+    # cultivation and fantasy stories
+    'gong':      ('1484', 0.09, 4.50, 2.0),    # a strong gong stroke, faded out as it rings
+    'temple':    ('1110', 0.07, 4.50, 2.2),    # a struck singing bowl: the temple bell
+    'unsheathe': ('0129', 0.00, 0.72),         # a blade sliding along metal
+    'thunder':   ('3113', 0.95, 4.00, 0.6),    # one clap, no rain
+    'chimes':    ('2687', 141.98, 3.60, 1.4),  # a few seconds of a long wind-chime take, starting from silence
+    'pluck':     ('0725', 0.00, 1.60, 0.5),    # one plucked string
 }
 CLAPPER = '1011'   # the loudest of its seven claps is used
 TYPING = '1065'    # single keystrokes are cut out of this take, plus the key and space recordings

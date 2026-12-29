@@ -23,3 +23,9 @@ hit and matches their loudness; `npm run build:sfx` builds them into the app.
 | Whoosh | Whoosh #3 (long rope) | [s1795](https://bigsoundbank.com/whoosh-3-s1795.html) |
 | Swish | Whoosh #10 (bamboo stick) | [s1798](https://bigsoundbank.com/whoosh-10-s1798.html) |
 | Drum hit | Bass tom #1 | [s2338](https://bigsoundbank.com/bass-tom-1-s2338.html) |
+| Gong | Gong, strong 2 | [s1484](https://bigsoundbank.com/gong-strong-2-s1484.html) |
+| Temple bell | Tibetan bowl struck 1 | [s1110](https://bigsoundbank.com/tibetan-bowl-struck-s1110.html) |
+| Sword unsheathe | Sword | [s0129](https://bigsoundbank.com/epee-s0129.html) |
+| Thunder | Thunder 2 | [s3113](https://bigsoundbank.com/thunder-2-s3113.html) |
+| Wind chimes | Cluster chimes 1 (3.6 s of it, from 2:22) | [s2687](https://bigsoundbank.com/cluster-chimes-1-s2687.html) |
+| String pluck | Instrument string | [s0725](https://bigsoundbank.com/instrument-string-s0725.html) |

@@ -43,8 +43,9 @@ the Dec 21 review turned up, except what is listed under "Still open".
   route), four transitions (qi shockwave, scroll unroll, mirror shatter, petal storm), five text
   animations (brush on, seal stamp, burn in, jade shimmer, qi pulse), two camera moves (impact zoom,
   heavenly descent), three looks (ink wash, scroll border, gold leaf) and five cards (technique,
-  breakthrough, versus, sect emblem, map with a route). Still to do: the six sounds (gong, temple bell,
-  guqin pluck, sword unsheathe, thunder, wind chimes), which need CC0 recordings.
+  breakthrough, versus, sect emblem, map with a route), and six sounds from CC0 recordings (gong, temple
+  bell, sword unsheathe, thunder, wind chimes, string pluck; the pluck stands in for a guqin, for which
+  no CC0 recording was found).
 - **Editor quality of life, batch 1**: track headers at the left of the timeline, drag across empty
   timeline to select slides, a right-click menu on slides, copy and paste, and the keys other editors use
   (Q and W, Ctrl+B, = - 0, N, Up and Down).

@@ -365,7 +365,7 @@ app.on('browser-window-created', (_e, win) => {
       const slide1 = () => js(`const s = window.__kaka.useEditorStore.getState().slides[1]; return { tr: s.transition ?? null, anim: s.animation ?? null, cam: s.camera ?? null, sfx: s.sfx ?? null }`)
       const tile = (group, choice) => js(`document.querySelector('[data-testid=${group}] [data-choice="${choice}"]').click(); await new Promise((r) => setTimeout(r, 250))`)
       const tiles = await js(`return ['transition-tiles', 'animation-tiles', 'camera-tiles', 'sfx-tiles'].map((g) => document.querySelectorAll('[data-testid=' + g + '] [role=radio]').length)`)
-      check(tiles[0] === 21 && tiles[1] === 15 && tiles[2] === 9 && tiles[3] === 18, `the tab shows every transition, text animation, camera move and sound as a tile (${tiles.join(', ')})`)
+      check(tiles[0] === 21 && tiles[1] === 15 && tiles[2] === 9 && tiles[3] === 24, `the tab shows every transition, text animation, camera move and sound as a tile (${tiles.join(', ')})`)
       const pictures = await js(`return [...document.querySelectorAll('[data-testid=transition-tiles] canvas')].filter((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i + 3] > 0 ? 1 : 0; return n > c.width * c.height * 0.9 }).length`)
       check(pictures === 21, `each transition tile has its picture drawn (${pictures} of 21)`)
       await tile('transition-tiles', 'ink')

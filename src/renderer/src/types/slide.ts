@@ -17,6 +17,12 @@ export type SfxType =
   | 'whoosh'
   | 'swish'
   | 'drum'
+  | 'gong'
+  | 'temple'
+  | 'unsheathe'
+  | 'thunder'
+  | 'chimes'
+  | 'pluck'
   /** The slide's own audio file (`sfxSrc`) */
   | 'custom'
 export type SubtextPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
@@ -339,6 +345,12 @@ export const SFX_TYPES: readonly SfxType[] = [
   'whoosh',
   'swish',
   'drum',
+  'gong',
+  'temple',
+  'unsheathe',
+  'thunder',
+  'chimes',
+  'pluck',
   'custom'
 ]
 /** Names shown in sound menus (real recordings, CC0, see scripts/sfx/CREDITS.md) */
@@ -360,6 +372,12 @@ export const SFX_LABELS: Record<SfxType, string> = {
   whoosh: 'Whoosh',
   swish: 'Swish',
   drum: 'Drum hit',
+  gong: 'Gong',
+  temple: 'Temple bell (singing bowl)',
+  unsheathe: 'Sword unsheathe',
+  thunder: 'Thunder',
+  chimes: 'Wind chimes',
+  pluck: 'String pluck',
   custom: 'Your own sound…'
 }
 /** Sounds from before 2.9 (synthesised) and the recording that replaced each */
