@@ -24,7 +24,7 @@ import { extendVideoPatch, videoEndFrame } from './utils/timeline'
 import { keepWhatScriptCannotSpell, parseScriptToSlides, serializeSlidesToScript } from './utils/scriptParser'
 import { basename, dirname, mediaUrlToPath, pathToMediaUrl } from './utils/mediaUrl'
 import { ASPECT_RATIOS, AspectRatio, Slide, frameSize, isHexColor, isVideoSrc, normalizeSlides } from './types/slide'
-import { TEMPLATES, buildSlideshow, buildTemplate } from './utils/templates'
+import { TEMPLATES, buildSlideshow, buildTemplate, buildTemplateLayers } from './utils/templates'
 import { CaptionCue, CaptionStyle, DEFAULT_CAPTION_STYLE, normalizeCaptionStyle, normalizeCaptions, parseSubtitles } from './utils/captions'
 import { VoicePanel, AudioView } from './components/VoicePanel'
 import { PlayerBar } from './components/PlayerBar'
@@ -1140,7 +1140,7 @@ export function App(): JSX.Element {
   const handleTemplate = (id: string) => {
     setMenu(null)
     const built = buildTemplate(id, fps)
-    store().insertSlides(built)
+    store().insertSlides(built, (firstFrame) => buildTemplateLayers(id, built, firstFrame))
   }
 
   /* ---------- drag & drop from the OS ---------- */
@@ -1868,7 +1868,7 @@ export function App(): JSX.Element {
               <code>at:bottom</code> <code>bg:file.jpg</code> <code>bg:clip.mp4</code> <code>start:12s</code>{' '}
               <code>fit:blur</code> <code>dim:0.4</code> <code>scale:0.9</code> <code>pos:top-left</code>{' '}
               <code>bgcolor:#B50A0A</code> <code>fg:#fff</code> <code>vignette</code> <code>letterbox</code>{' '}
-              <code>grain</code> <code>transparent</code>
+              <code>grain</code> <code>inkwash</code> <code>scrollborder</code> <code>goldleaf</code> <code>transparent</code>
             </span>
             <button onClick={handleApplyScript} className="btn btn-primary">
               Apply script

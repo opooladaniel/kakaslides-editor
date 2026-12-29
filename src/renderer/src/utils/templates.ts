@@ -1,3 +1,4 @@
+import { MotionFx, OverlayLayer, newMotionLayer } from '../types/layer'
 import { CameraMove, Slide } from '../types/slide'
 
 /**
@@ -9,6 +10,8 @@ export interface Template {
   label: string
   description: string
   slides: Omit<Slide, 'id'>[]
+  /** Motion graphics laid over one of the slides, for as long as that slide lasts */
+  motion?: { slide: number; fx: MotionFx; patch?: Partial<OverlayLayer> }[]
 }
 
 /** kakaslides.com "message" colour cards: colour + kanji + romaji + number */
@@ -419,6 +422,139 @@ export const TEMPLATES: Template[] = [
         grain: true
       }
     ]
+  },
+  {
+    id: 'technique',
+    label: 'Technique card',
+    description: 'A technique\'s name in gold leaf on a hanging scroll, brushed on',
+    slides: [
+      {
+        preset: 'black',
+        durationFrames: 105,
+        text: '*Nine Suns Sword Art*',
+        aboveText: 'Heaven-grade technique',
+        belowText: 'Third form: Sunfall',
+        customBgColor: '#15110D',
+        customTextColor: '#F3E9D2',
+        font: 'yuji',
+        smallFont: 'charm',
+        goldLeaf: true,
+        scrollBorder: true,
+        vignette: true,
+        animation: 'brush',
+        animationFrames: 24,
+        transition: 'scroll',
+        transitionFrames: 18,
+        sfx: 'page'
+      }
+    ]
+  },
+  {
+    id: 'breakthrough',
+    label: 'Breakthrough card',
+    description: 'The old realm, then the new one arriving on a shockwave',
+    slides: [
+      {
+        preset: 'black',
+        durationFrames: 45,
+        text: 'Foundation Establishment',
+        aboveText: 'Realm',
+        customBgColor: '#0E1320',
+        customTextColor: '#9FB3D1',
+        font: 'yuji',
+        smallFont: 'charm',
+        animation: 'fade',
+        animationFrames: 9
+      },
+      {
+        preset: 'black',
+        durationFrames: 90,
+        text: '*Golden Core*',
+        aboveText: 'Breakthrough',
+        customBgColor: '#1A1206',
+        customTextColor: '#FFF6DC',
+        font: 'yuji',
+        smallFont: 'charm',
+        goldLeaf: true,
+        textGlow: true,
+        vignette: true,
+        animation: 'pulse',
+        animationFrames: 24,
+        camera: 'slam',
+        transition: 'shockwave',
+        transitionFrames: 15,
+        sfx: 'drum'
+      }
+    ]
+  },
+  {
+    id: 'versus',
+    label: 'Versus card',
+    description: 'Two names facing off across a slash, each with a rank beneath',
+    slides: [
+      {
+        preset: 'black',
+        durationFrames: 90,
+        layout: 'cols-3',
+        text: 'Li Yun',
+        aboveText: 'Outer disciple',
+        belowText: 'Qi Condensation',
+        panels: [
+          { text: '*VS*', top: '', bottom: '' },
+          { text: 'Elder Mo', top: 'Black Wind Sect', bottom: 'Core Formation' }
+        ],
+        customBgColor: '#170B0B',
+        customTextColor: '#FFFFFF',
+        font: 'yuji',
+        smallFont: 'charm',
+        highlightColor: '#E5322B',
+        vignette: true,
+        letterbox: true,
+        animation: 'stamp',
+        animationFrames: 14,
+        camera: 'slam',
+        transition: 'slash',
+        transitionFrames: 10,
+        sfx: 'burst'
+      }
+    ]
+  },
+  {
+    id: 'sect',
+    label: 'Sect emblem',
+    description: 'A sect\'s mark drawing itself, its name beneath (edit both on the layer)',
+    slides: [
+      {
+        preset: 'black',
+        durationFrames: 120,
+        text: '',
+        customBgColor: '#0F1A1C',
+        vignette: true,
+        transition: 'mist',
+        transitionFrames: 18,
+        sfx: 'ding'
+      }
+    ],
+    motion: [{ slide: 0, fx: 'emblem', patch: { y: 0.46 } }]
+  },
+  {
+    id: 'journey',
+    label: 'Map with a route',
+    description: 'A paper map with the road inking itself between places (edit the places on the layer)',
+    slides: [
+      {
+        preset: 'black',
+        durationFrames: 150,
+        text: '',
+        customBgColor: '#1B1510',
+        vignette: true,
+        camera: 'zoom-in',
+        transition: 'ink',
+        transitionFrames: 15,
+        sfx: 'page'
+      }
+    ],
+    motion: [{ slide: 0, fx: 'route' }]
   }
 ]
 
@@ -439,6 +575,18 @@ export function buildTemplate(id: string, fps: number): Slide[] {
     if (s.animationFrames !== undefined) slide.animationFrames = rescale(s.animationFrames, fps)
     if (s.transitionFrames !== undefined) slide.transitionFrames = rescale(s.transitionFrames, fps)
     return slide
+  })
+}
+
+/** The motion graphics a template lays over its slides; `firstFrame` is where `built` starts in the video */
+export function buildTemplateLayers(id: string, built: Slide[], firstFrame: number): OverlayLayer[] {
+  const t = TEMPLATES.find((x) => x.id === id)
+  if (!t?.motion) return []
+  return t.motion.flatMap((mo) => {
+    const slide = built[mo.slide]
+    if (!slide) return []
+    const start = firstFrame + built.slice(0, mo.slide).reduce((n, s) => n + s.durationFrames, 0)
+    return [{ ...newMotionLayer(start, slide.durationFrames, mo.fx), ...mo.patch }]
   })
 }
 

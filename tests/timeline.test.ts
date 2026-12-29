@@ -4,7 +4,7 @@ import { useEditorStore } from '../src/renderer/src/store/useEditorStore'
 import { getSlideAtFrame, transitionFramesOf, animationFramesOf } from '../src/renderer/src/utils/timeline'
 import { frameSize, isVideoSrc, Slide } from '../src/renderer/src/types/slide'
 import { pathToMediaUrl } from '../src/renderer/src/utils/mediaUrl'
-import { buildTemplate, TEMPLATES } from '../src/renderer/src/utils/templates'
+import { buildTemplate, buildTemplateLayers, TEMPLATES } from '../src/renderer/src/utils/templates'
 
 const mk = (n: number, dur = 10): Slide[] =>
   Array.from({ length: n }, (_, i) => ({ id: `s${i}`, preset: 'black', durationFrames: dur, text: `${i}` }))
@@ -133,6 +133,34 @@ test('every template builds valid slides at any fps', () => {
       if (s.transitionFrames) assert.ok(s.transitionFrames <= s.durationFrames, `${t.id} transition fits`)
     }
   }
+})
+
+test('a template can bring a motion graphic that sits over its slide, added in the same undo step', () => {
+  const built = buildTemplate('sect', 30)
+  const layers = buildTemplateLayers('sect', built, 100)
+  assert.equal(layers.length, 1)
+  assert.equal(layers[0].fx, 'emblem')
+  assert.equal(layers[0].start, 100)
+  assert.equal(layers[0].duration, built[0].durationFrames)
+  assert.equal(layers[0].y, 0.46)
+  assert.deepEqual(buildTemplateLayers('chapter', buildTemplate('chapter', 30), 0), [], 'most templates are slides only')
+  for (const t of TEMPLATES) for (const m of t.motion ?? []) assert.ok(m.slide < t.slides.length, `${t.id} lays its graphic over a slide it has`)
+
+  useEditorStore.setState({ fps: 30, layers: [] })
+  useEditorStore.getState().setSlides(mk(3, 20), { resetHistory: true })
+  useEditorStore.getState().selectSlide('s1')
+  const journey = buildTemplate('journey', 30)
+  useEditorStore.getState().insertSlides(journey, (first) => buildTemplateLayers('journey', journey, first))
+  let st = useEditorStore.getState()
+  assert.equal(st.slides.length, 4)
+  assert.equal(st.slides[2].id, journey[0].id, 'it goes in after the selected slide')
+  assert.equal(st.layers.length, 1)
+  assert.equal(st.layers[0].start, 40, 'the map starts where its slide starts')
+  assert.equal(st.layers[0].duration, journey[0].durationFrames)
+  st.undo()
+  st = useEditorStore.getState()
+  assert.equal(st.slides.length, 3)
+  assert.equal(st.layers.length, 0, 'one undo takes the slide and its graphic away together')
 })
 
 test('undo after an fps change with keep-timing restores the fps too', () => {

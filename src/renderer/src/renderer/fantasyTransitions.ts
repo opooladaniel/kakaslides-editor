@@ -1,14 +1,14 @@
 /*
  * Transitions for cultivation and fantasy stories: sword slash, ink bleed, lightning strike,
- * mist, formation circle and talisman burn.
+ * mist, formation circle, talisman burn, qi shockwave, scroll unroll, mirror shatter and petal storm.
  *
  * Like the plain transitions in renderSlide.ts, each is a pure function of its progress, the
  * slide's seed and the frame, so preview and export agree and frames can be drawn in any order.
  */
-import { clamp01, easeInOut, rnd } from './motionKit'
+import { clamp01, easeInOut, easeOut, rnd } from './motionKit'
 import { boltPoints, formationCircle, strokeBolt } from './motionCultivation'
 
-export const FANTASY_TRANSITIONS = ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn'] as const
+export const FANTASY_TRANSITIONS = ['slash', 'ink', 'lightning', 'mist', 'formation', 'burn', 'shockwave', 'scroll', 'shatter', 'petals'] as const
 export type FantasyTransition = (typeof FANTASY_TRANSITIONS)[number]
 
 /* ---------- soft masks from a noise field ---------- */
@@ -289,6 +289,157 @@ export function fantasyComposite(ctx: CanvasRenderingContext2D, type: string, p:
       ctx.translate(W / 2, H / 2)
       formationCircle(ctx, Math.max(1, r), p * 2.4, 1, [150, 240, 255], [255, 233, 168], Math.pow(Math.sin(Math.PI * clamp01(p)), 0.6), u)
       ctx.restore()
+      return true
+    }
+    case 'shockwave': {
+      // a ring of force spreads from the centre; the picture bends at the ring and is the new slide behind it
+      const r = easeInOut(p) * Math.hypot(W, H) * 0.62
+      const band = Math.max(8 * u, (1 - p) * 70 * u)
+      ctx.drawImage(prev, 0, 0)
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(W / 2, H / 2, Math.max(0, r - band), 0, Math.PI * 2)
+      ctx.clip()
+      ctx.clearRect(0, 0, W, H)
+      ctx.drawImage(cur, 0, 0)
+      ctx.restore()
+      ctx.save() // the ring itself: the old slide, pushed outward
+      ctx.beginPath()
+      ctx.arc(W / 2, H / 2, r + band, 0, Math.PI * 2)
+      ctx.arc(W / 2, H / 2, Math.max(0, r - band), 0, Math.PI * 2, true)
+      ctx.clip('evenodd')
+      const bend = 1 + 0.09 * (1 - p)
+      ctx.translate(W / 2, H / 2)
+      ctx.scale(bend, bend)
+      ctx.translate(-W / 2, -H / 2)
+      ctx.drawImage(prev, 0, 0)
+      ctx.restore()
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.globalAlpha = Math.pow(1 - p, 1.2)
+      ctx.strokeStyle = '#eaf6ff'
+      ctx.shadowColor = '#bfe4ff'
+      ctx.shadowBlur = 30 * u
+      ctx.lineWidth = 5 * u
+      ctx.beginPath()
+      ctx.arc(W / 2, H / 2, Math.max(1, r), 0, Math.PI * 2)
+      ctx.stroke()
+      return true
+    }
+    case 'scroll': {
+      // the new slide unrolls from the left like a hand scroll, its roller leading
+      const x = easeInOut(p) * (W + 60 * u) - 30 * u
+      ctx.drawImage(prev, 0, 0)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, 0, Math.max(0, x), H)
+      ctx.clip()
+      ctx.clearRect(0, 0, W, H)
+      ctx.drawImage(cur, 0, 0)
+      ctx.restore()
+      const w = 34 * u
+      const shade = ctx.createLinearGradient(x, 0, x + w * 3, 0)
+      shade.addColorStop(0, 'rgba(0,0,0,0.4)')
+      shade.addColorStop(1, 'rgba(0,0,0,0)')
+      ctx.fillStyle = shade
+      ctx.fillRect(x, 0, w * 3, H)
+      const roll = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0)
+      roll.addColorStop(0, '#6f5a3a')
+      roll.addColorStop(0.35, '#efe3c2')
+      roll.addColorStop(0.6, '#d9c89c')
+      roll.addColorStop(1, '#6a5536')
+      ctx.fillStyle = roll
+      ctx.fillRect(x - w / 2, 0, w, H)
+      ctx.fillStyle = '#3a2a18' // the roller's wooden ends
+      ctx.fillRect(x - w * 0.34, 0, w * 0.68, 16 * u)
+      ctx.fillRect(x - w * 0.34, H - 16 * u, w * 0.68, 16 * u)
+      return true
+    }
+    case 'shatter': {
+      // the old slide cracks like a mirror and its pieces fall away from the new one
+      const cols = 8
+      const rows = 5
+      const corner = (i: number, j: number): [number, number] => [
+        (i / cols) * W + (i > 0 && i < cols ? (rnd(seed, i, j * 2 + 101) - 0.5) * (W / cols) * 0.7 : 0),
+        (j / rows) * H + (j > 0 && j < rows ? (rnd(seed, i, j * 2 + 102) - 0.5) * (H / rows) * 0.7 : 0)
+      ]
+      const hitX = (0.3 + rnd(seed, 1, 103) * 0.4) * W
+      const hitY = (0.3 + rnd(seed, 2, 104) * 0.4) * H
+      ctx.drawImage(cur, 0, 0)
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const quad = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)]
+          for (const tri of [[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]]) {
+            const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3
+            const my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3
+            const id = (j * cols + i) * 2 + (tri[1] === quad[1] ? 0 : 1)
+            // pieces near the blow go first
+            const wait = (Math.hypot(mx - hitX, my - hitY) / Math.hypot(W, H)) * 0.55 + rnd(seed, id, 105) * 0.08
+            const k = clamp01((p - 0.12 - wait) / 0.45)
+            if (k >= 1) continue
+            ctx.save()
+            ctx.translate(mx + (mx - hitX) * 0.25 * k, my + (my - hitY) * 0.15 * k + k * k * H * 0.9)
+            ctx.rotate((rnd(seed, id, 106) - 0.5) * 2.2 * k)
+            ctx.translate(-mx, -my)
+            ctx.beginPath()
+            ctx.moveTo(tri[0][0], tri[0][1])
+            ctx.lineTo(tri[1][0], tri[1][1])
+            ctx.lineTo(tri[2][0], tri[2][1])
+            ctx.closePath()
+            ctx.clip()
+            ctx.globalAlpha = 1 - k * k
+            const x0 = Math.max(0, Math.floor(Math.min(tri[0][0], tri[1][0], tri[2][0])))
+            const y0 = Math.max(0, Math.floor(Math.min(tri[0][1], tri[1][1], tri[2][1])))
+            const x1 = Math.min(W, Math.ceil(Math.max(tri[0][0], tri[1][0], tri[2][0])))
+            const y1 = Math.min(H, Math.ceil(Math.max(tri[0][1], tri[1][1], tri[2][1])))
+            if (k <= 0) ctx.clearRect(x0, y0, x1 - x0, y1 - y0)
+            ctx.drawImage(prev, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
+            // the crack lines show before anything moves
+            ctx.globalAlpha = clamp01(p / 0.1) * (1 - k)
+            ctx.strokeStyle = 'rgba(255,255,255,0.9)'
+            ctx.lineWidth = 2.5 * u
+            ctx.stroke()
+            ctx.restore()
+          }
+        }
+      }
+      return true
+    }
+    case 'petals': {
+      // a storm of petals blows across from the left and leaves the new slide behind it
+      small ??= document.createElement('canvas')
+      if (small.width !== FW) {
+        small.width = FW
+        small.height = FH
+      }
+      const edge = -0.25 + easeInOut(p) * 1.5 // the storm's front, in frame widths
+      const g = small.getContext('2d')!
+      g.clearRect(0, 0, FW, FH)
+      const wipe = g.createLinearGradient((edge - 0.22) * FW, 0, edge * FW, 0)
+      wipe.addColorStop(0, 'rgba(255,255,255,1)')
+      wipe.addColorStop(1, 'rgba(255,255,255,0)')
+      g.fillStyle = wipe
+      g.fillRect(0, 0, FW, FH)
+      blend(ctx, prev, cur, small)
+      const live = Math.sin(Math.PI * clamp01(p))
+      for (let i = 0; i < 260; i++) {
+        const lead = (cell(seed, i, 111) - 0.6) * 0.75 // most of them ride just behind the front
+        const x = (edge + lead) * W
+        const y = ((cell(seed, i, 112) + p * (0.25 + cell(seed, i, 113) * 0.5)) % 1.1) * H - H * 0.05
+        const size = (18 + cell(seed, i, 114) * 30) * u
+        const spin = p * (6 + cell(seed, i, 115) * 10) + i
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(spin)
+        ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(spin * 1.3)))
+        ctx.globalAlpha = clamp01(live * 1.4) * (0.75 + 0.25 * cell(seed, i, 116))
+        ctx.fillStyle = cell(seed, i, 117) < 0.35 ? '#ffffff' : cell(seed, i, 118) < 0.5 ? '#f7b7c9' : '#f39bb6'
+        ctx.beginPath()
+        ctx.moveTo(0, -size)
+        ctx.bezierCurveTo(size * 0.95, -size * 0.6, size * 0.75, size * 0.7, 0, size)
+        ctx.bezierCurveTo(-size * 0.75, size * 0.7, -size * 0.95, -size * 0.6, 0, -size)
+        ctx.fill()
+        ctx.restore()
+      }
       return true
     }
     default:

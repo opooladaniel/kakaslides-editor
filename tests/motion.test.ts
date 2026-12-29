@@ -61,13 +61,16 @@ test('nebula is a full-frame space effect with two colours', () => {
 })
 
 test('the cultivation and everyday effects are registered, in their own groups', () => {
-  const cultivation = ['tribulation', 'breakthrough', 'formation', 'swords', 'aura'] as const
+  const cultivation = ['tribulation', 'breakthrough', 'formation', 'swords', 'aura', 'crescents', 'core', 'talismans', 'lotus', 'inksplash', 'dragon', 'qi', 'domain', 'emblem', 'route'] as const
   const everyday = ['petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'steam', 'sunbeams'] as const
   for (const fx of cultivation) assert.equal(MOTION_PRESETS[fx].group, 'Cultivation', fx)
   for (const fx of everyday) assert.equal(MOTION_PRESETS[fx].group, 'Everyday', fx)
   // weather and things in the air cover the frame; a beam, an array, swords, an aura and steam are placed
-  for (const fx of ['tribulation', 'petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'sunbeams'] as const) assert.equal(MOTION_PRESETS[fx].fullFrame, true, fx)
-  for (const fx of ['breakthrough', 'formation', 'swords', 'aura', 'steam'] as const) assert.ok(!MOTION_PRESETS[fx].fullFrame, fx)
+  for (const fx of ['tribulation', 'talismans', 'qi', 'petals', 'leaves', 'rain', 'snow', 'fireflies', 'lanterns', 'sunbeams'] as const) assert.equal(MOTION_PRESETS[fx].fullFrame, true, fx)
+  for (const fx of ['breakthrough', 'formation', 'swords', 'aura', 'core', 'lotus', 'dragon', 'domain', 'emblem', 'route', 'steam'] as const) assert.ok(!MOTION_PRESETS[fx].fullFrame, fx)
   assert.equal(newMotionLayer(0, 90, 'formation').value, 60) // its tilt
-  assert.equal(normalizeLayers(cultivation.map((fx) => ({ kind: 'motion', fx, start: 0, duration: 30 }))).length, 5)
+  assert.equal(normalizeLayers(cultivation.map((fx) => ({ kind: 'motion', fx, start: 0, duration: 30 }))).length, 15)
+  // the emblem and the map start with words to draw, so a new one is never blank
+  assert.equal(newMotionLayer(0, 90, 'emblem').text?.split('\n').length, 2)
+  assert.ok((newMotionLayer(0, 90, 'route').text?.split('\n').length ?? 0) >= 2)
 })

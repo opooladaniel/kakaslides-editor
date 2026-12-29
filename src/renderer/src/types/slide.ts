@@ -32,8 +32,13 @@ export type TextAnimation =
   | 'glitch'
   | 'blur'
   | 'spread'
+  | 'brush'
+  | 'stamp'
+  | 'ember'
+  | 'shimmer'
+  | 'pulse'
 /** Whole-frame camera motion over the slide's full duration (Ken Burns etc.). */
-export type CameraMove = 'none' | 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right' | 'drift' | 'shake'
+export type CameraMove = 'none' | 'zoom-in' | 'zoom-out' | 'pan-left' | 'pan-right' | 'drift' | 'shake' | 'slam' | 'descent'
 /** How this slide comes in from the previous one. Lives in this slide's first frames. */
 export type TransitionType =
   | 'cut'
@@ -53,6 +58,10 @@ export type TransitionType =
   | 'mist'
   | 'formation'
   | 'burn'
+  | 'shockwave'
+  | 'scroll'
+  | 'shatter'
+  | 'petals'
 export type BgFit = 'cover' | 'contain' | 'blur' | 'tile'
 export type FontChoice =
   | 'mincho'
@@ -247,6 +256,10 @@ export interface Slide {
   vignette?: boolean
   letterbox?: boolean
   grain?: boolean
+  /** Ink-wash grade: the picture drained toward ink on warm paper */
+  inkWash?: boolean
+  /** Hanging-scroll border: brocade strips down both sides and a roller at top and bottom */
+  scrollBorder?: boolean
 
   /* ----- Card text (the kakaslides.com "message" card) ----- */
   /** Small line near the top edge, e.g. "(12012023)" */
@@ -294,6 +307,8 @@ export interface Slide {
   textGradient?: string
   /** Colour of *starred* words */
   highlightColor?: string
+  /** Starred words are drawn as gold leaf instead of the flat highlight colour */
+  goldLeaf?: boolean
   textJitter?: TextJitter
   textGlow?: boolean
   vignetteSize?: Strength
@@ -376,7 +391,12 @@ export const TEXT_ANIMATIONS: readonly TextAnimation[] = [
   'shake',
   'glitch',
   'blur',
-  'spread'
+  'spread',
+  'brush',
+  'stamp',
+  'ember',
+  'shimmer',
+  'pulse'
 ]
 export const CAMERA_MOVES: readonly CameraMove[] = [
   'none',
@@ -385,7 +405,9 @@ export const CAMERA_MOVES: readonly CameraMove[] = [
   'pan-left',
   'pan-right',
   'drift',
-  'shake'
+  'shake',
+  'slam',
+  'descent'
 ]
 export const TRANSITIONS: readonly TransitionType[] = [
   'cut',
@@ -404,7 +426,11 @@ export const TRANSITIONS: readonly TransitionType[] = [
   'lightning',
   'mist',
   'formation',
-  'burn'
+  'burn',
+  'shockwave',
+  'scroll',
+  'shatter',
+  'petals'
 ]
 export const BG_FITS: readonly BgFit[] = ['cover', 'contain', 'blur', 'tile']
 export const FONT_CHOICES: readonly FontChoice[] = [
@@ -575,6 +601,9 @@ export function normalizeSlides(input: unknown): Slide[] {
     if (r.vignette === true) slide.vignette = true
     if (r.letterbox === true) slide.letterbox = true
     if (r.grain === true) slide.grain = true
+    if (r.inkWash === true) slide.inkWash = true
+    if (r.scrollBorder === true) slide.scrollBorder = true
+    if (r.goldLeaf === true) slide.goldLeaf = true
     if (r.transparentBg === true) slide.transparentBg = true
     if (r.thumbnail === true) slide.thumbnail = true
 

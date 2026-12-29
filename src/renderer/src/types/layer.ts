@@ -120,6 +120,16 @@ export type MotionFx =
   | 'formation'
   | 'swords'
   | 'aura'
+  | 'crescents'
+  | 'core'
+  | 'talismans'
+  | 'lotus'
+  | 'inksplash'
+  | 'dragon'
+  | 'qi'
+  | 'domain'
+  | 'emblem'
+  | 'route'
   | 'petals'
   | 'leaves'
   | 'rain'
@@ -183,6 +193,16 @@ export const MOTION_PRESETS: Record<MotionFx, MotionPreset> = {
   formation: { label: 'Formation array', group: 'Cultivation', hint: 'A circle of trigrams that draws itself and turns; Tilt lays it flat on the ground', color: '#8AF0FF', color2: '#FFE9A8', size: 0.36, amount: 0.5, valueLabel: 'Tilt (0 faces you, 100 lies flat)', value: 60, seconds: 5 },
   swords: { label: 'Flying swords', group: 'Cultivation', hint: 'Swords circle a point, then turn and launch; Amount sets how many', color: '#CFE9FF', color2: '#6FB7FF', size: 0.3, amount: 0.4, seconds: 4 },
   aura: { label: 'Qi aura', group: 'Cultivation', hint: 'A flickering aura rising around a standing figure', color: '#FFC94D', color2: '#FF7A2F', size: 0.32, amount: 0.5, seconds: 4 },
+  crescents: { label: 'Sword-qi crescents', group: 'Cultivation', hint: 'Crescents of sword light fly from a point; turn the layer to aim them', color: '#BFE9FF', color2: '#FFFFFF', size: 0.22, amount: 0.4, seconds: 3 },
+  core: { label: 'Golden core', group: 'Cultivation', hint: 'A glowing core with rings turning round it; near the end it cracks and bursts into light', color: '#FFD466', color2: '#FFF4C2', size: 0.3, amount: 0.5, seconds: 5 },
+  talismans: { label: 'Talismans', group: 'Cultivation', hint: 'Paper talismans tumbling across the frame', color: '#F2D675', color2: '#B3261E', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
+  lotus: { label: 'Lotus bloom', group: 'Cultivation', hint: 'A lotus opens from a bud', color: '#F6B7D2', color2: '#FFFFFF', size: 0.3, amount: 0.5, seconds: 4 },
+  inksplash: { label: 'Ink splash', group: 'Cultivation', hint: 'A blot of ink bursts from a point and throws drops', color: '#0B0B0F', size: 0.3, amount: 0.5, seconds: 3 },
+  dragon: { label: 'Spirit dragon', group: 'Cultivation', hint: 'A serpent of light coiling round a point', color: '#7DF9D0', color2: '#E8FFF6', size: 0.34, amount: 0.5, seconds: 6 },
+  qi: { label: 'Rising spirit qi', group: 'Cultivation', hint: 'Wisps of qi rising through the frame', color: '#9BE7FF', color2: '#FFFFFF', size: 0.4, amount: 0.5, fullFrame: true, seconds: 5 },
+  domain: { label: 'Domain', group: 'Cultivation', hint: 'Everything outside a circle loses its colour as the domain opens', color: '#E8E4FF', size: 0.34, amount: 0.5, seconds: 4 },
+  emblem: { label: 'Sect emblem', group: 'Cultivation', hint: 'A sect mark that draws itself: the character on the first line, the sect name on the second', color: '#E9C46A', color2: '#FFF6DC', size: 0.2, amount: 0.5, text: 'A\nAzure Cloud Sect', seconds: 4 },
+  route: { label: 'Map with a route', group: 'Cultivation', hint: 'A paper map with a road inking itself from place to place (one place per line, up to six)', color: '#3A2A1A', color2: '#B3261E', size: 0.4, amount: 0.5, text: 'Green Willow Village\nBlack Wind Pass\nAzure Cloud Sect', seconds: 5 },
   petals: { label: 'Falling petals', group: 'Everyday', hint: 'Plum blossom petals tumbling down across the frame', color: '#F7B7C9', color2: '#FFFFFF', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
   leaves: { label: 'Falling leaves', group: 'Everyday', hint: 'Autumn leaves tumbling down across the frame', color: '#E07A2F', color2: '#F2C14E', size: 0.4, amount: 0.4, fullFrame: true, seconds: 5 },
   rain: { label: 'Rain', group: 'Everyday', hint: 'Slanting rain over the whole frame; Amount sets how heavy', color: '#C9DDEC', size: 0.4, amount: 0.5, fullFrame: true, seconds: 5 },
