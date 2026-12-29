@@ -1887,7 +1887,8 @@ export function App(): JSX.Element {
 
       <Splitter axis="y" size="timelineH" sign={-1} label="Timeline height" max={winSize.h - 300} />
       <footer style={{ ...styles.timelineWrap, height: Math.min(timelineH, Math.max(150, winSize.h - 300)) }}>
-        <Timeline onOpenPanel={openRail} />
+        {/* a lane's name opens its panel and never closes it: the rail button is the toggle */}
+        <Timeline onOpenPanel={(p) => (railPanel !== p || tierBoardSlideId) && openRail(p)} />
       </footer>
       {menu === 'export' && !exportLocked && (
         <ExportPage

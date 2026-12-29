@@ -110,6 +110,8 @@ app.on('browser-window-created', (_e, win) => {
       // A click on a name opens its panel
       await js(`document.querySelector('[data-track-header=music] .track-head').click(); await new Promise((r) => setTimeout(r, 300))`)
       check(await js(`return document.querySelector('[data-rail=music]').classList.contains('is-on')`), 'clicking "Music" at the left of its lane opens the Music panel')
+      await js(`document.querySelector('[data-track-header=music] .track-head').click(); await new Promise((r) => setTimeout(r, 300))`)
+      check(await js(`return document.querySelector('[data-rail=music]').classList.contains('is-on')`), 'clicking it again leaves the panel open (whatever panel the last session ended on)')
       await js(`document.querySelector('[data-rail=music]').click(); await new Promise((r) => setTimeout(r, 300))`)
 
       // The speaker silences the lane in the preview
